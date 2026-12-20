@@ -1,0 +1,101 @@
+"""Shared domain enumerations and application constants."""
+
+from __future__ import annotations
+
+from enum import StrEnum
+
+
+class UserRole(StrEnum):
+    USER = "user"
+    ADMIN = "admin"
+
+
+class ResumeFileFormat(StrEnum):
+    PDF = "pdf"
+    DOCX = "docx"
+    TXT = "txt"
+
+
+class ResumeProcessingStatus(StrEnum):
+    UPLOADED = "uploaded"
+    QUEUED = "queued"
+    EXTRACTING = "extracting"
+    ANALYZING = "analyzing"
+    READY = "ready"
+    FAILED = "failed"
+
+
+class ResumeSectionType(StrEnum):
+    SUMMARY = "summary"
+    EXPERIENCE = "experience"
+    EDUCATION = "education"
+    SKILLS = "skills"
+    PROJECTS = "projects"
+    CERTIFICATIONS = "certifications"
+    PUBLICATIONS = "publications"
+    OTHER = "other"
+
+
+class SkillCategory(StrEnum):
+    PROGRAMMING_LANGUAGE = "programming_language"
+    FRAMEWORK = "framework"
+    DATA_AND_AI = "data_and_ai"
+    CLOUD_AND_DEVOPS = "cloud_and_devops"
+    DATABASE = "database"
+    SOFT_SKILL = "soft_skill"
+    DOMAIN = "domain"
+    TOOL = "tool"
+    OTHER = "other"
+
+
+class SkillImportance(StrEnum):
+    REQUIRED = "required"
+    PREFERRED = "preferred"
+    BONUS = "bonus"
+
+
+class IssueSeverity(StrEnum):
+    CRITICAL = "critical"
+    WARNING = "warning"
+    INFO = "info"
+
+
+class MilestoneStatus(StrEnum):
+    NOT_STARTED = "not_started"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
+    SKIPPED = "skipped"
+
+
+class MessageRole(StrEnum):
+    USER = "user"
+    ASSISTANT = "assistant"
+    SYSTEM = "system"
+
+
+class JobType(StrEnum):
+    RESUME_INGESTION = "resume_ingestion"
+    RESUME_ANALYSIS = "resume_analysis"
+    EMBEDDING_INDEXING = "embedding_indexing"
+    CAREER_RECOMMENDATION = "career_recommendation"
+    LEARNING_PLAN_GENERATION = "learning_plan_generation"
+
+
+class JobStatus(StrEnum):
+    PENDING = "pending"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+
+
+ALLOWED_RESUME_CONTENT_TYPES: dict[str, ResumeFileFormat] = {
+    "application/pdf": ResumeFileFormat.PDF,
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ResumeFileFormat.DOCX,
+    "text/plain": ResumeFileFormat.TXT,
+}
+
+ALLOWED_RESUME_EXTENSIONS: dict[str, ResumeFileFormat] = {
+    ".pdf": ResumeFileFormat.PDF,
+    ".docx": ResumeFileFormat.DOCX,
+    ".txt": ResumeFileFormat.TXT,
+}

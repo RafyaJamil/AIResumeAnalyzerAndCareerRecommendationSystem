@@ -1,0 +1,222 @@
+# ==============================================================================
+# .gitignore — AI Resume Analyzer & Intelligent Career Recommendation System
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. Python (virtual environments, bytecode, builds, caches)
+# ------------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+.eggs/
+.Python
+.venv/
+venv/
+env/
+ENV/
+venv.bak/
+env.bak/
+/build/
+backend/build/
+wheels/
+pip-wheel-metadata/
+pip-log.txt
+pip-delete-this-directory.txt
+.python-version
+
+# ------------------------------------------------------------------------------
+# 2. Environment Variables, Secrets, Keys & Certificates
+#    (Keep .env.example templates tracked at root and frontend/)
+# ------------------------------------------------------------------------------
+.env
+.env.*
+*.env
+!.env.example
+!**/.env.example
+!*.env.example
+*.local
+secrets/
+.secrets/
+*.pem
+*.key
+*.crt
+*.cer
+*.csr
+*.p12
+*.pfx
+*.jks
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+credentials.json
+service-account*.json
+*-credentials.json
+*.secret
+*.secrets
+
+# ------------------------------------------------------------------------------
+# 3. React / Node.js / Vite Frontend
+# ------------------------------------------------------------------------------
+node_modules/
+frontend/node_modules/
+dist/
+dist-ssr/
+.next/
+out/
+.vite/
+.turbo/
+.parcel-cache/
+.eslintcache
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+
+# ------------------------------------------------------------------------------
+# 4. AI / ML (weights, checkpoints, HF caches, datasets, experiment logs)
+#    Note: anchored so backend/app/db/models/ stays tracked!
+# ------------------------------------------------------------------------------
+hf_cache/
+.cache/huggingface/
+.cache/torch/
+.cache/transformers/
+/models/
+backend/models/
+model_weights/
+model_cache/
+pretrained_models/
+checkpoints/
+weights/
+datasets/
+raw_data/
+processed_data/
+mlruns/
+wandb/
+runs/
+tensorboard/
+*.tfevents*
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.onnx
+*.ckpt
+*.h5
+*.keras
+*.gguf
+*.pkl
+*.pickle
+*.joblib
+*.npy
+*.npz
+*.parquet
+*.feather
+
+# ------------------------------------------------------------------------------
+# 5. User Uploads & Private Resume Documents
+#    (Keep requirements*.txt and source code tracked)
+# ------------------------------------------------------------------------------
+data/
+uploads/
+backend/data/
+backend/uploads/
+tmp_uploads/
+extracted_text/
+private/
+*.pdf
+*.doc
+*.docx
+*.rtf
+*.resume.txt
+
+# ------------------------------------------------------------------------------
+# 6. Database Dumps, Backups & Local DB Files
+#    (Keep scripts/init_db.sql and backend/alembic/ migrations tracked)
+# ------------------------------------------------------------------------------
+pgdata/
+postgres_data/
+db_dumps/
+db_backups/
+backups/
+dumps/
+exports/
+dump.sql
+backup.sql
+*_dump.sql
+*_backup.sql
+*.sql.gz
+*.sql.bz2
+*.dump
+*.pgdump
+*.bak
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+
+# ------------------------------------------------------------------------------
+# 7. Docker (local overrides, temp state, secret compose files)
+#    (Keep Dockerfile, backend/Dockerfile, frontend/Dockerfile, docker-compose.yml)
+# ------------------------------------------------------------------------------
+docker-compose.override.yml
+docker-compose.override.yaml
+docker-compose.local.yml
+docker-compose.local.yaml
+docker-compose.prod.yml
+docker-compose.prod.yaml
+docker-compose.*.local.yml
+docker-compose.*.local.yaml
+.docker/
+docker-data/
+
+# ------------------------------------------------------------------------------
+# 8. IDE & Operating System Files
+# ------------------------------------------------------------------------------
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.iml
+*.swp
+*.swo
+*~
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ------------------------------------------------------------------------------
+# 9. Logs, Celery Runtime, Testing & Coverage Artifacts
+# ------------------------------------------------------------------------------
+logs/
+*.log
+celerybeat-schedule*
+celerybeat.pid
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.hypothesis/
+.coverage
+.coverage.*
+coverage/
+htmlcov/
+coverage.xml
+junit.xml
+*.lcov
+tmp/
+temp/
+*.tmp
+*.temp
