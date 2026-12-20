@@ -16,9 +16,9 @@ from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "users"
 
-    email: Mapped[str] = mapped_column(String(320), unique=True, index=True, nullable=False)
     full_name: Mapped[str] = mapped_column(String(200), nullable=False)
-    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    email: Mapped[str] = mapped_column(String(320), unique=True, index=True, nullable=False)
+    hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str] = mapped_column(String(32), default=UserRole.USER.value, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
@@ -29,7 +29,25 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     resumes: Mapped[list[Resume]] = relationship(  # type: ignore[name-defined]
         back_populates="user", cascade="all, delete-orphan"
     )
+    career_recommendations: Mapped[list[CareerRecommendation]] = relationship(  # type: ignore[name-defined]
+        back_populates="user", cascade="all, delete-orphan"
+    )
+    skill_gap_analyses: Mapped[list[SkillGapAnalysis]] = relationship(  # type: ignore[name-defined]
+        back_populates="user", cascade="all, delete-orphan"
+    )
+    learning_plans: Mapped[list[LearningPlan]] = relationship(  # type: ignore[name-defined]
+        back_populates="user", cascade="all, delete-orphan"
+    )
+    learning_progress_entries: Mapped[list[LearningProgress]] = relationship(  # type: ignore[name-defined]
+        back_populates="user", cascade="all, delete-orphan"
+    )
     conversation_sessions: Mapped[list[ConversationSession]] = relationship(  # type: ignore[name-defined]
+        back_populates="user", cascade="all, delete-orphan"
+    )
+    agent_executions: Mapped[list[AgentExecution]] = relationship(  # type: ignore[name-defined]
+        back_populates="user", cascade="all, delete-orphan"
+    )
+    background_jobs: Mapped[list[BackgroundJob]] = relationship(  # type: ignore[name-defined]
         back_populates="user", cascade="all, delete-orphan"
     )
 

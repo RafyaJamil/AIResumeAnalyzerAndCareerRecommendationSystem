@@ -12,7 +12,7 @@ class ResumeEvaluator(Protocol):
     async def evaluate(
         self,
         *,
-        resume_version_id: UUID,
+        resume_id: UUID,
         cleaned_text: str,
         target_role_hint: str | None = None,
     ) -> ResumeEvaluationResponse: ...

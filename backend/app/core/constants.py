@@ -54,6 +54,16 @@ class SkillImportance(StrEnum):
     BONUS = "bonus"
 
 
+class ResourceType(StrEnum):
+    COURSE = "course"
+    BOOK = "book"
+    DOCUMENTATION = "documentation"
+    VIDEO = "video"
+    PROJECT = "project"
+    CERTIFICATION = "certification"
+    ARTICLE = "article"
+
+
 class IssueSeverity(StrEnum):
     CRITICAL = "critical"
     WARNING = "warning"
@@ -71,6 +81,24 @@ class MessageRole(StrEnum):
     USER = "user"
     ASSISTANT = "assistant"
     SYSTEM = "system"
+    TOOL = "tool"
+
+
+class AgentExecutionStatus(StrEnum):
+    PENDING = "pending"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+
+
+class EmbeddingEntityType(StrEnum):
+    RESUME = "resume"
+    RESUME_VERSION = "resume_version"
+    RESUME_PROFILE = "resume_profile"
+    SKILL = "skill"
+    CAREER_ROLE = "career_role"
+    LEARNING_RESOURCE = "learning_resource"
+    CONVERSATION_MESSAGE = "conversation_message"
 
 
 class JobType(StrEnum):

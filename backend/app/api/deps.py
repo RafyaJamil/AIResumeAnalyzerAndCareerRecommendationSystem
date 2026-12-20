@@ -14,7 +14,9 @@ from app.core.constants import UserRole
 from app.core.exceptions import AuthenticationError, AuthorizationError
 from app.core.security import decode_access_token
 from app.db.models.user import User
+from app.db.services import DatabaseService
 from app.db.session import get_db_session
+from app.db.unit_of_work import UnitOfWork
 from app.modules.auth.repository import AuthRepository
 from app.modules.auth.service import AuthService
 from app.modules.career_recommendation.service import CareerRecommendationService
@@ -27,6 +29,18 @@ from app.modules.resume_processing.storage import FileStorageBackend, LocalFileS
 from app.modules.skill_gap.service import SkillGapService
 
 _bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def get_database_service(
+    session: AsyncSession = Depends(get_db_session),
+) -> DatabaseService:
+    return DatabaseService(session)
+
+
+def get_unit_of_work(
+    session: AsyncSession = Depends(get_db_session),
+) -> UnitOfWork:
+    return UnitOfWork(session)
 
 
 def get_storage_backend(settings: Settings = Depends(get_settings)) -> FileStorageBackend:

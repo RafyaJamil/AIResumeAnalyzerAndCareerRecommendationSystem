@@ -13,7 +13,7 @@ from app.core.constants import MessageRole
 class CreateSessionRequest(BaseModel):
     title: str = Field(default="Career Advisory Session", min_length=1, max_length=255)
     resume_id: UUID | None = None
-    career_path_id: UUID | None = None
+    career_role_id: UUID | None = None
 
 
 class SendMessageRequest(BaseModel):
@@ -36,7 +36,7 @@ class ConversationSessionResponse(BaseModel):
 
     id: UUID
     resume_id: UUID | None
-    career_path_id: UUID | None
+    career_role_id: UUID | None
     title: str
     created_at: datetime
     updated_at: datetime

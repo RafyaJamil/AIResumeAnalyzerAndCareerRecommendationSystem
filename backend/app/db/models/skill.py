@@ -1,33 +1,23 @@
-"""Canonical skill taxonomy and extracted resume skill associations."""
+"""Canonical skills taxonomy and extracted resume-to-skill associations."""
 
 from __future__ import annotations
 
 from uuid import UUID
 
-from pgvector.sqlalchemy import Vector
-from sqlalchemy import Float, ForeignKey, Index, String, Text, UniqueConstraint
+from sqlalchemy import CheckConstraint, Float, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.constants import SkillCategory
-from app.db.base import DEFAULT_EMBEDDING_DIM, Base, TimestampMixin, UUIDPrimaryKeyMixin
+from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
 
 class Skill(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "skills"
-    __table_args__ = (
-        Index(
-            "ix_skills_embedding_hnsw",
-            "embedding",
-            postgresql_using="hnsw",
-            postgresql_with={"m": 16, "ef_construction": 64},
-            postgresql_ops={"embedding": "vector_cosine_ops"},
-        ),
-    )
 
+    skill_name: Mapped[str] = mapped_column(String(160), unique=True, index=True, nullable=False)
     slug: Mapped[str] = mapped_column(String(120), unique=True, index=True, nullable=False)
-    name: Mapped[str] = mapped_column(String(160), nullable=False)
     category: Mapped[str] = mapped_column(
         String(64),
         default=SkillCategory.OTHER.value,
@@ -36,21 +26,32 @@ class Skill(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     aliases: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
-    embedding: Mapped[list[float] | None] = mapped_column(
-        Vector(DEFAULT_EMBEDDING_DIM),
-        nullable=True,
+
+    resume_associations: Mapped[list[ResumeSkill]] = relationship(back_populates="skill")
+    career_associations: Mapped[list[CareerSkill]] = relationship(back_populates="skill")  # type: ignore[name-defined]
+    learning_resources: Mapped[list[LearningResource]] = relationship(  # type: ignore[name-defined]
+        back_populates="skill",
+        cascade="all, delete-orphan",
     )
 
 
 class ResumeSkill(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "resume_skills"
     __table_args__ = (
-        UniqueConstraint("resume_version_id", "skill_id", name="uq_resume_version_skill"),
+        UniqueConstraint("resume_id", "skill_id", name="uq_resume_skill"),
+        CheckConstraint(
+            "confidence_score >= 0 AND confidence_score <= 1",
+            name="ck_resume_skill_confidence_range",
+        ),
+        CheckConstraint(
+            "proficiency_estimate IS NULL OR (proficiency_estimate >= 0 AND proficiency_estimate <= 1)",
+            name="ck_resume_skill_proficiency_range",
+        ),
     )
 
-    resume_version_id: Mapped[UUID] = mapped_column(
+    resume_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
-        ForeignKey("resume_versions.id", ondelete="CASCADE"),
+        ForeignKey("resumes.id", ondelete="CASCADE"),
         index=True,
         nullable=False,
     )
@@ -60,10 +61,10 @@ class ResumeSkill(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         index=True,
         nullable=False,
     )
+    proficiency_estimate: Mapped[float | None] = mapped_column(Float, nullable=True)
+    evidence: Mapped[str | None] = mapped_column(Text, nullable=True)
     confidence_score: Mapped[float] = mapped_column(Float, nullable=False)
-    proficiency_level: Mapped[float | None] = mapped_column(Float, nullable=True)
-    extraction_source: Mapped[str] = mapped_column(String(64), nullable=False)
-    evidence_snippet: Mapped[str | None] = mapped_column(Text, nullable=True)
+    extraction_source: Mapped[str] = mapped_column(String(64), default="hybrid", nullable=False)
 
-    resume_version: Mapped[ResumeVersion] = relationship(back_populates="skills")  # type: ignore[name-defined]
-    skill: Mapped[Skill] = relationship()
+    resume: Mapped[Resume] = relationship(back_populates="skills")  # type: ignore[name-defined]
+    skill: Mapped[Skill] = relationship(back_populates="resume_associations")

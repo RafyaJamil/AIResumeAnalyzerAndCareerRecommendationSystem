@@ -123,8 +123,7 @@ export function ResumesPage() {
               <div>
                 <strong>{resume.title}</strong>
                 <div className="muted" style={{ fontSize: "0.86rem", marginTop: 4 }}>
-                  {resume.target_role_hint ?? "No target role specified"} • v{resume.current_version_number}
-                  {resume.versions[0] ? ` • ${resume.versions[0].status}` : ""}
+                  {resume.target_role_hint ?? "No target role specified"} • v{resume.current_version_number} • {resume.processing_status}
                 </div>
               </div>
               <button type="button" className="btn btn-secondary" onClick={() => void handleDelete(resume.id)}>

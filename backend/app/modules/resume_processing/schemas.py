@@ -19,11 +19,12 @@ class ResumeVersionResponse(BaseModel):
     original_filename: str
     file_format: ResumeFileFormat
     file_size_bytes: int
-    status: ResumeProcessingStatus
+    processing_status: ResumeProcessingStatus
     language_code: str | None
     page_count: int | None
+    change_summary: str | None
     error_message: str | None
-    created_at: datetime
+    uploaded_at: datetime
 
 
 class ResumeResponse(BaseModel):
@@ -33,8 +34,12 @@ class ResumeResponse(BaseModel):
     user_id: UUID
     title: str
     target_role_hint: str | None
+    original_filename: str
+    file_format: ResumeFileFormat
+    file_size_bytes: int
+    processing_status: ResumeProcessingStatus
     current_version_number: int
-    created_at: datetime
+    uploaded_at: datetime
     updated_at: datetime
     versions: list[ResumeVersionResponse] = []
 

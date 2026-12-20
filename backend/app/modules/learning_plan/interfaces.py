@@ -13,7 +13,7 @@ class LearningPlanGenerator(Protocol):
         self,
         *,
         user_id: UUID,
-        career_path_id: UUID,
-        skill_gap_report_id: UUID | None,
+        career_role_id: UUID,
+        skill_gap_analysis_id: UUID | None,
         hours_per_week: int,
     ) -> LearningPlan: ...

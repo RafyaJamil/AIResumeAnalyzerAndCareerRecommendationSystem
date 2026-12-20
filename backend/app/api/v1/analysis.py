@@ -15,26 +15,26 @@ from app.modules.resume_evaluation.service import ResumeEvaluationService
 router = APIRouter(prefix="/analysis", tags=["Resume Analysis"])
 
 
-@router.post("/resumes/{version_id}", status_code=202)
+@router.post("/resumes/{resume_id}", status_code=202)
 async def trigger_resume_analysis(
-    version_id: UUID,
-    current_user: User = Depends(get_current_user),
+    resume_id: UUID,
+    _: User = Depends(get_current_user),
 ) -> dict[str, str]:
     raise PipelineNotImplementedError(
-        f"Async analysis dispatch for resume version '{version_id}' is scheduled for Phases 2–3."
+        f"Async analysis dispatch for resume '{resume_id}' is scheduled for Phases 2–3."
     )
 
 
-@router.get("/resumes/{version_id}", response_model=ResumeEvaluationResponse)
+@router.get("/resumes/{resume_id}", response_model=ResumeEvaluationResponse)
 async def get_resume_analysis(
-    version_id: UUID,
+    resume_id: UUID,
     _: User = Depends(get_current_user),
     evaluation_service: ResumeEvaluationService = Depends(get_evaluation_service),
 ) -> ResumeEvaluationResponse:
-    analysis = await evaluation_service.get_latest_evaluation(version_id)
+    analysis = await evaluation_service.get_latest_evaluation(resume_id)
     if analysis is None:
         raise NotFoundError(
-            "No analysis exists yet for this resume version.",
+            "No analysis exists yet for this resume.",
             error_code="analysis_not_found",
         )
     return ResumeEvaluationResponse.model_validate(analysis, from_attributes=True)

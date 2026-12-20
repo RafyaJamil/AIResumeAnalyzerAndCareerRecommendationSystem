@@ -1,12 +1,14 @@
-"""Resume, version, section, and analysis ORM entities."""
+"""Resume, version history, structured profile, and analysis ORM entities."""
 
 from __future__ import annotations
 
+from datetime import datetime
 from uuid import UUID
 
-from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
+    CheckConstraint,
+    DateTime,
     Float,
     ForeignKey,
     Index,
@@ -14,18 +16,23 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.constants import ResumeProcessingStatus
-from app.db.base import DEFAULT_EMBEDDING_DIM, Base, TimestampMixin, UUIDPrimaryKeyMixin
+from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
 
-class Resume(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+class Resume(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "resumes"
-    __table_args__ = (Index("ix_resumes_user_created", "user_id", "created_at"),)
+    __table_args__ = (
+        Index("ix_resumes_user_uploaded", "user_id", "uploaded_at"),
+        CheckConstraint("current_version_number >= 1", name="ck_resume_version_positive"),
+        CheckConstraint("file_size_bytes >= 0", name="ck_resume_size_non_negative"),
+    )
 
     user_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
@@ -34,111 +41,165 @@ class Resume(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     target_role_hint: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    original_filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    file_path: Mapped[str] = mapped_column(String(512), nullable=False)
+    file_format: Mapped[str] = mapped_column(String(16), nullable=False)
+    file_size_bytes: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
+    file_sha256: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    extracted_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    processing_status: Mapped[str] = mapped_column(
+        String(32),
+        default=ResumeProcessingStatus.UPLOADED.value,
+        index=True,
+        nullable=False,
+    )
     current_version_number: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    uploaded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
 
     user: Mapped[User] = relationship(back_populates="resumes")  # type: ignore[name-defined]
+    profile: Mapped[ResumeProfile | None] = relationship(
+        back_populates="resume",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
     versions: Mapped[list[ResumeVersion]] = relationship(
         back_populates="resume",
         cascade="all, delete-orphan",
         order_by="ResumeVersion.version_number.desc()",
     )
+    skills: Mapped[list[ResumeSkill]] = relationship(  # type: ignore[name-defined]
+        back_populates="resume",
+        cascade="all, delete-orphan",
+    )
+    analyses: Mapped[list[ResumeAnalysis]] = relationship(
+        back_populates="resume",
+        cascade="all, delete-orphan",
+        order_by="ResumeAnalysis.created_at.desc()",
+    )
+    career_recommendations: Mapped[list[CareerRecommendation]] = relationship(  # type: ignore[name-defined]
+        back_populates="resume",
+        cascade="all, delete-orphan",
+    )
+    skill_gap_analyses: Mapped[list[SkillGapAnalysis]] = relationship(  # type: ignore[name-defined]
+        back_populates="resume",
+        cascade="all, delete-orphan",
+    )
 
 
-class ResumeVersion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+class ResumeVersion(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "resume_versions"
     __table_args__ = (
         UniqueConstraint("resume_id", "version_number", name="uq_resume_version_number"),
-        Index(
-            "ix_resume_versions_embedding_hnsw",
-            "embedding",
-            postgresql_using="hnsw",
-            postgresql_with={"m": 16, "ef_construction": 64},
-            postgresql_ops={"embedding": "vector_cosine_ops"},
+        CheckConstraint("version_number >= 1", name="ck_version_number_positive"),
+        CheckConstraint("file_size_bytes >= 0", name="ck_version_size_non_negative"),
+    )
+
+    resume_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("resumes.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    version_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    original_filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    file_path: Mapped[str] = mapped_column(String(512), nullable=False)
+    file_format: Mapped[str] = mapped_column(String(16), nullable=False)
+    file_size_bytes: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
+    file_sha256: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    extracted_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    cleaned_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    language_code: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    page_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    processing_status: Mapped[str] = mapped_column(
+        String(32),
+        default=ResumeProcessingStatus.UPLOADED.value,
+        index=True,
+        nullable=False,
+    )
+    change_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    uploaded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    resume: Mapped[Resume] = relationship(back_populates="versions")
+    analyses: Mapped[list[ResumeAnalysis]] = relationship(back_populates="resume_version")
+
+
+class ResumeProfile(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    __tablename__ = "resume_profiles"
+
+    resume_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("resumes.id", ondelete="CASCADE"),
+        unique=True,
+        index=True,
+        nullable=False,
+    )
+    education: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
+    experience: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
+    projects: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
+    certifications: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
+    summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    extracted_entities: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
+    contact_metadata: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
+
+    resume: Mapped[Resume] = relationship(back_populates="profile")
+
+
+class ResumeAnalysis(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    __tablename__ = "resume_analysis"
+    __table_args__ = (
+        CheckConstraint(
+            "overall_score IS NULL OR (overall_score >= 0 AND overall_score <= 100)",
+            name="ck_analysis_overall_score_range",
+        ),
+        CheckConstraint(
+            "ats_score IS NULL OR (ats_score >= 0 AND ats_score <= 100)",
+            name="ck_analysis_ats_score_range",
         ),
     )
 
     resume_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("resumes.id", ondelete="CASCADE"),
-        nullable=False,
-    )
-    version_number: Mapped[int] = mapped_column(Integer, nullable=False)
-    original_filename: Mapped[str] = mapped_column(String(255), nullable=False)
-    file_format: Mapped[str] = mapped_column(String(16), nullable=False)
-    file_size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
-    file_sha256: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
-    storage_key: Mapped[str] = mapped_column(String(512), nullable=False)
-
-    status: Mapped[str] = mapped_column(
-        String(32),
-        default=ResumeProcessingStatus.UPLOADED.value,
         index=True,
         nullable=False,
     )
-    raw_text: Mapped[str | None] = mapped_column(Text, nullable=True)
-    cleaned_text: Mapped[str | None] = mapped_column(Text, nullable=True)
-    language_code: Mapped[str | None] = mapped_column(String(16), nullable=True)
-    page_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    extracted_entities: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-    embedding: Mapped[list[float] | None] = mapped_column(
-        Vector(DEFAULT_EMBEDDING_DIM),
+    resume_version_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("resume_versions.id", ondelete="SET NULL"),
         nullable=True,
-    )
-    embedding_model: Mapped[str | None] = mapped_column(String(160), nullable=True)
-    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
-
-    resume: Mapped[Resume] = relationship(back_populates="versions")
-    sections: Mapped[list[ResumeSection]] = relationship(
-        back_populates="resume_version",
-        cascade="all, delete-orphan",
-        order_by="ResumeSection.display_order",
-    )
-    analyses: Mapped[list[ResumeAnalysis]] = relationship(
-        back_populates="resume_version",
-        cascade="all, delete-orphan",
-        order_by="ResumeAnalysis.created_at.desc()",
-    )
-    skills: Mapped[list[ResumeSkill]] = relationship(  # type: ignore[name-defined]
-        back_populates="resume_version",
-        cascade="all, delete-orphan",
-    )
-
-
-class ResumeSection(UUIDPrimaryKeyMixin, TimestampMixin, Base):
-    __tablename__ = "resume_sections"
-
-    resume_version_id: Mapped[UUID] = mapped_column(
-        PG_UUID(as_uuid=True),
-        ForeignKey("resume_versions.id", ondelete="CASCADE"),
-        index=True,
-        nullable=False,
-    )
-    section_type: Mapped[str] = mapped_column(String(64), nullable=False)
-    heading: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    content: Mapped[str] = mapped_column(Text, nullable=False)
-    display_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    metadata_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-
-    resume_version: Mapped[ResumeVersion] = relationship(back_populates="sections")
-
-
-class ResumeAnalysis(UUIDPrimaryKeyMixin, TimestampMixin, Base):
-    __tablename__ = "resume_analyses"
-
-    resume_version_id: Mapped[UUID] = mapped_column(
-        PG_UUID(as_uuid=True),
-        ForeignKey("resume_versions.id", ondelete="CASCADE"),
-        index=True,
-        nullable=False,
     )
     overall_score: Mapped[float | None] = mapped_column(Float, nullable=True)
     ats_score: Mapped[float | None] = mapped_column(Float, nullable=True)
     clarity_score: Mapped[float | None] = mapped_column(Float, nullable=True)
     impact_score: Mapped[float | None] = mapped_column(Float, nullable=True)
     formatting_score: Mapped[float | None] = mapped_column(Float, nullable=True)
-    executive_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    strengths: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
+    weaknesses: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
+    improvement_suggestions: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
     diagnostics: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
-    recommendations: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
     model_metadata: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
 
-    resume_version: Mapped[ResumeVersion] = relationship(back_populates="analyses")
+    resume: Mapped[Resume] = relationship(back_populates="analyses")
+    resume_version: Mapped[ResumeVersion | None] = relationship(back_populates="analyses")

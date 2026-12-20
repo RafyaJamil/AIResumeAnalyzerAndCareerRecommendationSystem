@@ -11,8 +11,9 @@ AgentMode = Literal["full_analysis", "career_qa", "skill_gap_only", "roadmap_onl
 class CareerAgentState(TypedDict, total=False):
     session_id: UUID | None
     user_id: UUID
+    resume_id: UUID | None
     resume_version_id: UUID | None
-    target_career_path_id: UUID | None
+    target_career_role_id: UUID | None
     mode: AgentMode
     messages: list[dict[str, str]]
     extracted_text: str | None

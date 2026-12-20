@@ -22,8 +22,8 @@ async def analyze_skill_gap(
 ) -> SkillGapReportResponse:
     report = await service.analyze(
         user_id=current_user.id,
-        resume_version_id=payload.resume_version_id,
-        career_path_id=payload.career_path_id,
+        resume_id=payload.resume_id,
+        career_role_id=payload.career_role_id,
     )
     return SkillGapReportResponse.model_validate(report)
 

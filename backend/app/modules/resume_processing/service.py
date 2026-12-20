@@ -67,7 +67,7 @@ class ResumeProcessingService:
             file_format=file_format,
             file_size_bytes=len(content),
             file_sha256=sha256_digest,
-            storage_key=storage_key,
+            file_path=storage_key,
         )
         await self._session.commit()
         return ResumeUploadAcceptedResponse(
@@ -88,7 +88,7 @@ class ResumeProcessingService:
 
     async def delete_resume(self, resume_id: UUID, user_id: UUID) -> None:
         resume = await self.get_resume(resume_id, user_id)
-        storage_keys = [version.storage_key for version in resume.versions]
+        storage_keys = {resume.file_path, *(version.file_path for version in resume.versions)}
         await self._repo.delete_resume(resume)
         await self._session.commit()
         for key in storage_keys:

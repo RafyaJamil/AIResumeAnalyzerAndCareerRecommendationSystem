@@ -42,18 +42,18 @@ class SkillGapComputationResult(BaseModel):
 
 
 class SkillGapAnalyzeRequest(BaseModel):
-    resume_version_id: UUID
-    career_path_id: UUID
+    resume_id: UUID
+    career_role_id: UUID
 
 
 class SkillGapReportResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
-    resume_version_id: UUID
-    career_path_id: UUID
+    resume_id: UUID | None
+    career_role_id: UUID
     readiness_score: float
-    matched_skills: list[dict]
+    existing_skills: list[dict]
     weak_skills: list[dict]
     missing_skills: list[dict]
     gap_summary: dict

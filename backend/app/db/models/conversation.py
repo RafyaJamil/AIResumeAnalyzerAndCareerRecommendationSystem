@@ -1,10 +1,10 @@
-"""Conversational AI assistant session and message entities."""
+"""Conversational AI assistant session and message history ORM entities."""
 
 from __future__ import annotations
 
 from uuid import UUID
 
-from sqlalchemy import ForeignKey, String, Text
+from sqlalchemy import ForeignKey, Index, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -26,9 +26,9 @@ class ConversationSession(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ForeignKey("resumes.id", ondelete="SET NULL"),
         nullable=True,
     )
-    career_path_id: Mapped[UUID | None] = mapped_column(
+    career_role_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
-        ForeignKey("career_paths.id", ondelete="SET NULL"),
+        ForeignKey("career_roles.id", ondelete="SET NULL"),
         nullable=True,
     )
     title: Mapped[str] = mapped_column(String(255), default="Career Advisory Session", nullable=False)
@@ -39,15 +39,18 @@ class ConversationSession(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         cascade="all, delete-orphan",
         order_by="ConversationMessage.created_at",
     )
+    agent_executions: Mapped[list[AgentExecution]] = relationship(  # type: ignore[name-defined]
+        back_populates="session"
+    )
 
 
 class ConversationMessage(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "conversation_messages"
+    __table_args__ = (Index("ix_conv_messages_session_created", "session_id", "created_at"),)
 
     session_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("conversation_sessions.id", ondelete="CASCADE"),
-        index=True,
         nullable=False,
     )
     role: Mapped[str] = mapped_column(String(32), nullable=False)

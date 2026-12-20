@@ -25,11 +25,12 @@ export interface ResumeVersionDTO {
   original_filename: string;
   file_format: "pdf" | "docx" | "txt";
   file_size_bytes: number;
-  status: string;
+  processing_status: string;
   language_code: string | null;
   page_count: number | null;
+  change_summary: string | null;
   error_message: string | null;
-  created_at: string;
+  uploaded_at: string;
 }
 
 export interface ResumeDTO {
@@ -37,8 +38,12 @@ export interface ResumeDTO {
   user_id: string;
   title: string;
   target_role_hint: string | null;
+  original_filename: string;
+  file_format: "pdf" | "docx" | "txt";
+  file_size_bytes: number;
+  processing_status: string;
   current_version_number: number;
-  created_at: string;
+  uploaded_at: string;
   updated_at: string;
   versions: ResumeVersionDTO[];
 }

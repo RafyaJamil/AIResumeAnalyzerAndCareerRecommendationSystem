@@ -44,7 +44,7 @@ class AuthService:
         user = await self._repo.create_user(
             email=payload.email,
             full_name=payload.full_name,
-            password_hash=hash_password(payload.password),
+            hashed_password=hash_password(payload.password),
         )
         token_pair = await self._issue_token_pair(user)
         await self._session.commit()
@@ -52,7 +52,7 @@ class AuthService:
 
     async def login(self, payload: UserLoginRequest) -> TokenPairResponse:
         user = await self._repo.get_user_by_email(payload.email)
-        if user is None or not verify_password(payload.password, user.password_hash):
+        if user is None or not verify_password(payload.password, user.hashed_password):
             raise AuthenticationError(
                 "Invalid email or password.",
                 error_code="invalid_credentials",

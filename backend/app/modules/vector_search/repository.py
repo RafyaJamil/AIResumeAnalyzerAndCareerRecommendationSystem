@@ -1,42 +1,38 @@
-"""pgvector cosine similarity search repository."""
+"""pgvector cosine similarity search repository backed by the unified embeddings table."""
 
 from __future__ import annotations
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models.career import CareerPath
-from app.db.models.skill import Skill
+from app.core.constants import EmbeddingEntityType
+from app.db.repositories.records import EmbeddingRepository
 from app.modules.vector_search.schemas import VectorSearchResult
 
 
 class PgVectorSearchRepository:
-    """Executes HNSW-backed cosine similarity queries against PostgreSQL pgvector."""
+    """Executes HNSW-backed cosine similarity queries against the embeddings table."""
 
     def __init__(self, session: AsyncSession) -> None:
-        self._session = session
+        self._repo = EmbeddingRepository(session)
 
-    async def find_similar_career_paths(
+    async def find_similar_career_roles(
         self,
         query_embedding: list[float],
         *,
         limit: int = 10,
     ) -> list[VectorSearchResult]:
-        distance = CareerPath.embedding.cosine_distance(query_embedding).label("distance")
-        stmt = (
-            select(CareerPath.id, CareerPath.title, distance)
-            .where(CareerPath.embedding.is_not(None))
-            .order_by(distance)
-            .limit(limit)
+        matches = await self._repo.search_similar(
+            query_embedding,
+            entity_type=EmbeddingEntityType.CAREER_ROLE,
+            limit=limit,
         )
-        rows = (await self._session.execute(stmt)).all()
         return [
             VectorSearchResult(
-                entity_id=row.id,
-                label=row.title,
-                similarity_score=max(-1.0, min(1.0, 1.0 - float(row.distance))),
+                entity_id=match.entity_id,
+                label=str(match.metadata_json.get("title", match.content_text[:80])),
+                similarity_score=match.similarity_score,
             )
-            for row in rows
+            for match in matches
         ]
 
     async def find_similar_skills(
@@ -45,19 +41,16 @@ class PgVectorSearchRepository:
         *,
         limit: int = 10,
     ) -> list[VectorSearchResult]:
-        distance = Skill.embedding.cosine_distance(query_embedding).label("distance")
-        stmt = (
-            select(Skill.id, Skill.name, distance)
-            .where(Skill.embedding.is_not(None))
-            .order_by(distance)
-            .limit(limit)
+        matches = await self._repo.search_similar(
+            query_embedding,
+            entity_type=EmbeddingEntityType.SKILL,
+            limit=limit,
         )
-        rows = (await self._session.execute(stmt)).all()
         return [
             VectorSearchResult(
-                entity_id=row.id,
-                label=row.name,
-                similarity_score=max(-1.0, min(1.0, 1.0 - float(row.distance))),
+                entity_id=match.entity_id,
+                label=str(match.metadata_json.get("skill_name", match.content_text[:80])),
+                similarity_score=match.similarity_score,
             )
-            for row in rows
+            for match in matches
         ]

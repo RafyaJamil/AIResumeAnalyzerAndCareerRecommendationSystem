@@ -1,4 +1,4 @@
-"""Personalized learning plan and milestone progress endpoints."""
+"""Personalized learning plan and learning progress endpoints."""
 
 from __future__ import annotations
 
@@ -10,8 +10,8 @@ from app.api.deps import get_current_user, get_learning_plan_service
 from app.db.models.user import User
 from app.modules.learning_plan.schemas import (
     GenerateLearningPlanRequest,
-    LearningMilestoneResponse,
     LearningPlanResponse,
+    LearningProgressResponse,
     MilestoneStatusUpdateRequest,
 )
 from app.modules.learning_plan.service import LearningPlanService
@@ -27,8 +27,8 @@ async def generate_learning_plan(
 ) -> LearningPlanResponse:
     plan = await service.generate(
         user_id=current_user.id,
-        career_path_id=payload.career_path_id,
-        skill_gap_report_id=payload.skill_gap_report_id,
+        career_role_id=payload.career_role_id,
+        skill_gap_analysis_id=payload.skill_gap_analysis_id,
         hours_per_week=payload.hours_per_week,
     )
     return LearningPlanResponse.model_validate(plan)
@@ -53,18 +53,20 @@ async def get_learning_plan(
     return LearningPlanResponse.model_validate(plan)
 
 
-@router.patch("/{plan_id}/milestones/{milestone_id}", response_model=LearningMilestoneResponse)
-async def update_milestone_status(
+@router.patch("/{plan_id}/milestones/{milestone_id}", response_model=LearningProgressResponse)
+async def update_milestone_progress(
     plan_id: UUID,
     milestone_id: UUID,
     payload: MilestoneStatusUpdateRequest,
     current_user: User = Depends(get_current_user),
     service: LearningPlanService = Depends(get_learning_plan_service),
-) -> LearningMilestoneResponse:
-    milestone = await service.update_milestone_status(
+) -> LearningProgressResponse:
+    entry = await service.update_milestone_progress(
         plan_id=plan_id,
         milestone_id=milestone_id,
         user_id=current_user.id,
-        new_status=payload.status,
+        status=payload.status,
+        progress_percent=payload.progress_percent,
+        notes=payload.notes,
     )
-    return LearningMilestoneResponse.model_validate(milestone)
+    return LearningProgressResponse.model_validate(entry)
