@@ -3,7 +3,7 @@ import { FileSearch, Play } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ApiError, apiRequest } from "../../shared/api/client";
 import { EmptyState } from "../../shared/components/EmptyState";
-import type { ResumeDTO, ResumeEvaluationDTO } from "../../shared/types/api";
+import type { AuditSuggestionDTO, ResumeDTO, ResumeEvaluationDTO } from "../../shared/types/api";
 
 export function AnalysisPage() {
   const [resumes, setResumes] = useState<ResumeDTO[]>([]);
@@ -47,7 +47,7 @@ export function AnalysisPage() {
   };
 
   // Group suggestions by section_name for section-by-section report
-  const bySection = (report?.audit_suggestions ?? []).reduce<Record<string, typeof report.audit_suggestions>>((acc, item) => {
+  const bySection = (report?.audit_suggestions ?? []).reduce<Record<string, AuditSuggestionDTO[]>>((acc, item) => {
     acc[item.section_name] = acc[item.section_name] ?? [];
     acc[item.section_name].push(item);
     return acc;
