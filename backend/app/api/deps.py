@@ -99,8 +99,14 @@ def get_career_service(
 
 def get_skill_gap_service(
     session: AsyncSession = Depends(get_db_session),
+    settings: Settings = Depends(get_settings),
+    llm_client: LLMClient = Depends(get_llm_client),
 ) -> SkillGapService:
-    return SkillGapService(session)
+    return SkillGapService(
+        session,
+        embedding_provider=SentenceTransformerEmbeddingProvider(settings),
+        llm_client=llm_client if settings.llm_configured else None,
+    )
 
 
 def get_learning_plan_service(
