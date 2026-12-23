@@ -17,6 +17,7 @@ from app.db.models.user import User
 from app.db.services import DatabaseService
 from app.db.session import get_db_session
 from app.db.unit_of_work import UnitOfWork
+from app.modules.agents.service import CareerAssistantService
 from app.modules.auth.repository import AuthRepository
 from app.modules.auth.service import AuthService
 from app.modules.career_recommendation.engine import ArtifactMLCareerRanker
@@ -52,6 +53,19 @@ def get_storage_backend(settings: Settings = Depends(get_settings)) -> FileStora
 
 def get_llm_client(settings: Settings = Depends(get_settings)) -> LLMClient:
     return OpenAICompatibleLLMClient(settings)
+
+
+def get_assistant_service(
+    session: AsyncSession = Depends(get_db_session),
+    settings: Settings = Depends(get_settings),
+    llm_client: LLMClient = Depends(get_llm_client),
+) -> CareerAssistantService:
+    return CareerAssistantService(
+        session,
+        llm_client=llm_client if settings.llm_configured else None,
+        embedding_provider=SentenceTransformerEmbeddingProvider(settings),
+        reranker=CrossEncoderReranker(settings) if settings.enable_cross_encoder_reranking else None,
+    )
 
 
 def get_auth_service(

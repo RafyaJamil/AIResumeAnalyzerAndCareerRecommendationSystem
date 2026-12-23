@@ -1,8 +1,9 @@
-"""Pydantic API schemas for conversational career assistant sessions."""
+"""Pydantic API schemas for conversational career assistant sessions and Coordinator responses."""
 
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -18,6 +19,7 @@ class CreateSessionRequest(BaseModel):
 
 class SendMessageRequest(BaseModel):
     content: str = Field(min_length=1, max_length=4000)
+    user_approved: bool = False
 
 
 class ConversationMessageResponse(BaseModel):
@@ -27,7 +29,7 @@ class ConversationMessageResponse(BaseModel):
     session_id: UUID
     role: MessageRole
     content: str
-    metadata_json: dict = Field(default_factory=dict)
+    metadata_json: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime
 
 

@@ -1,4 +1,4 @@
-"""Conversational AI career assistant session and messaging endpoints."""
+"""Conversational AI career assistant session and Coordinator messaging endpoints."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
-from app.core.exceptions import NotFoundError, PipelineNotImplementedError
+from app.api.deps import get_assistant_service, get_current_user
+from app.core.exceptions import NotFoundError
 from app.db.models.conversation import ConversationSession
 from app.db.models.user import User
 from app.db.repositories.records import ConversationRepository
@@ -19,6 +19,7 @@ from app.modules.agents.schemas import (
     CreateSessionRequest,
     SendMessageRequest,
 )
+from app.modules.agents.service import CareerAssistantService
 
 router = APIRouter(prefix="/assistant", tags=["AI Career Assistant"])
 
@@ -71,7 +72,12 @@ async def send_message(
     session_id: UUID,
     payload: SendMessageRequest,
     current_user: User = Depends(get_current_user),
+    assistant_service: CareerAssistantService = Depends(get_assistant_service),
 ) -> ConversationMessageResponse:
-    raise PipelineNotImplementedError(
-        "LangGraph conversational assistant execution is scheduled for Phase 4."
+    msg = await assistant_service.send_message(
+        session_id=session_id,
+        user_id=current_user.id,
+        content=payload.content,
+        user_approved=payload.user_approved,
     )
+    return ConversationMessageResponse.model_validate(msg)
