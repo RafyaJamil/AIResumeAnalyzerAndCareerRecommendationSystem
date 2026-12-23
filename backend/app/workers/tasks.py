@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -11,6 +12,7 @@ from app.core.constants import JobStatus
 from app.core.logging import get_logger
 from app.db.session import get_session_factory, init_db_engine
 from app.db.unit_of_work import UnitOfWork
+from app.modules.learning_plan.service import LearningPlanService
 from app.modules.llm.client import OpenAICompatibleLLMClient
 from app.modules.resume_evaluation.service import ResumeEvaluationService
 from app.modules.resume_processing.service import ResumeProcessingService
@@ -128,8 +130,52 @@ def index_resume_version_embedding(self, job_id: str, resume_version_id: str) ->
     raise NotImplementedError("Embedding indexing task implementation is scheduled for Phase 3.")
 
 
+async def _run_learning_plan_generation(job_id: str, plan_request_json: str) -> dict[str, object]:
+    settings = get_settings()
+    init_db_engine(settings)
+    session_factory = get_session_factory()
+    req = json.loads(plan_request_json)
+
+    async with session_factory() as session:
+        async with UnitOfWork(session) as uow:
+            job = await uow.background_jobs.get_by_id(UUID(job_id))
+            if job is not None:
+                job.status = JobStatus.RUNNING.value
+                job.started_at = datetime.now(UTC)
+        try:
+            service = LearningPlanService(
+                session=session,
+                llm_client=OpenAICompatibleLLMClient(settings) if settings.llm_configured else None,
+            )
+            plan = await service.generate(
+                user_id=UUID(req["user_id"]),
+                career_role_id=UUID(req["career_role_id"]),
+                resume_id=UUID(req["resume_id"]) if req.get("resume_id") else None,
+                skill_gap_analysis_id=(
+                    UUID(req["skill_gap_analysis_id"]) if req.get("skill_gap_analysis_id") else None
+                ),
+                hours_per_week=int(req.get("hours_per_week", 10)),
+            )
+            summary = {"plan_id": str(plan.id), "total_weeks": plan.estimated_total_weeks}
+            async with UnitOfWork(session) as uow:
+                job = await uow.background_jobs.get_by_id(UUID(job_id))
+                if job is not None:
+                    job.status = JobStatus.SUCCEEDED.value
+                    job.result_summary = summary
+                    job.completed_at = datetime.now(UTC)
+            return summary
+        except Exception as exc:
+            async with UnitOfWork(session) as uow:
+                job = await uow.background_jobs.get_by_id(UUID(job_id))
+                if job is not None:
+                    job.status = JobStatus.FAILED.value
+                    job.error_message = str(exc)
+                    job.completed_at = datetime.now(UTC)
+            raise
+
+
 @celery_app.task(bind=True, name="learning_plan.generate")
-def generate_learning_plan(self, job_id: str, plan_request_json: str) -> dict[str, str]:
-    """Execute LangGraph roadmap generation & quality validation (wired in Phase 4)."""
-    logger.info("task_not_implemented", task=self.name, job_id=job_id)
-    raise NotImplementedError("Learning plan generation task implementation is scheduled for Phase 4.")
+def generate_learning_plan(self, job_id: str, plan_request_json: str) -> dict[str, object]:
+    """Execute LangGraph roadmap generation & quality validation asynchronously."""
+    logger.info("learning_plan_generation_started", task=self.name, job_id=job_id)
+    return asyncio.run(_run_learning_plan_generation(job_id, plan_request_json))

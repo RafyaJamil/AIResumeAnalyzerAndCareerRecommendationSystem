@@ -111,9 +111,13 @@ def get_skill_gap_service(
 
 def get_learning_plan_service(
     session: AsyncSession = Depends(get_db_session),
+    settings: Settings = Depends(get_settings),
     llm_client: LLMClient = Depends(get_llm_client),
 ) -> LearningPlanService:
-    return LearningPlanService(session, llm_client)
+    return LearningPlanService(
+        session,
+        llm_client=llm_client if settings.llm_configured else None,
+    )
 
 
 async def get_current_user(
