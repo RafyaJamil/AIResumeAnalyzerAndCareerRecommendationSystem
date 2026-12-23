@@ -6,19 +6,23 @@ import {
   GraduationCap,
   LayoutDashboard,
   LogOut,
+  Settings,
+  Sparkles,
   Target,
 } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../../features/auth/AuthContext";
 
 const navItems = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/resumes", label: "Resumes", icon: FileText },
-  { to: "/analysis", label: "Analysis & Errors", icon: FileSearch },
-  { to: "/careers", label: "Career Paths", icon: Briefcase },
+  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/resumes", label: "Upload Resume", icon: FileText },
+  { to: "/analysis", label: "Analysis Report", icon: FileSearch },
+  { to: "/suggestions", label: "Suggestions (HITL)", icon: Sparkles },
+  { to: "/careers", label: "Career Matches", icon: Briefcase },
   { to: "/skill-gaps", label: "Skill Gaps", icon: Target },
   { to: "/learning-plans", label: "Learning Roadmap", icon: GraduationCap },
-  { to: "/assistant", label: "AI Assistant", icon: Bot },
+  { to: "/assistant", label: "AI Career Chat", icon: Bot },
+  { to: "/profile", label: "Profile & Settings", icon: Settings },
 ];
 
 export function AppShell() {
@@ -33,11 +37,10 @@ export function AppShell() {
         </div>
 
         <nav className="nav-list" aria-label="Primary navigation">
-          {navItems.map(({ to, label, icon: Icon, end }) => (
+          {navItems.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
-              end={end}
               className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}
             >
               <Icon size={18} />
@@ -57,7 +60,9 @@ export function AppShell() {
           <span className="muted" style={{ fontSize: "0.9rem" }}>
             AI Resume Analyzer &amp; Intelligent Career Recommendation System
           </span>
-          <span className="badge">{user?.full_name ?? "Guest"}</span>
+          <NavLink to="/profile" className="badge">
+            {user?.full_name ?? "Guest"}
+          </NavLink>
         </header>
         <main className="content">
           <Outlet />

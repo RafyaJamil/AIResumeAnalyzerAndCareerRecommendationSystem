@@ -18,7 +18,9 @@ from app.core.security import (
 from app.db.models.user import User
 from app.modules.auth.repository import AuthRepository
 from app.modules.auth.schemas import (
+    ChangePasswordRequest,
     TokenPairResponse,
+    UpdateProfileRequest,
     UserLoginRequest,
     UserRegisterRequest,
     UserResponse,
@@ -92,6 +94,21 @@ class AuthService:
         if stored is not None:
             await self._repo.revoke_refresh_token(stored)
             await self._session.commit()
+
+    async def update_profile(self, user: User, payload: UpdateProfileRequest) -> UserResponse:
+        user.full_name = payload.full_name.strip()
+        await self._session.commit()
+        await self._session.refresh(user)
+        return UserResponse.model_validate(user)
+
+    async def change_password(self, user: User, payload: ChangePasswordRequest) -> None:
+        if not verify_password(payload.current_password, user.hashed_password):
+            raise AuthenticationError(
+                "Current password is incorrect.",
+                error_code="invalid_current_password",
+            )
+        user.hashed_password = hash_password(payload.new_password)
+        await self._session.commit()
 
     async def _issue_token_pair(self, user: User) -> TokenPairResponse:
         access_token, expires_at = create_access_token(

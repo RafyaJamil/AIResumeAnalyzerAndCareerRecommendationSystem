@@ -14,6 +14,7 @@ from app.modules.career_recommendation.schemas import (
     CareerRecommendationItem,
     CareerRecommendationRequest,
     CareerRecommendationResponse,
+    CareerRoleDetailResponse,
     CareerRoleResponse,
 )
 from app.modules.career_recommendation.service import CareerRecommendationService
@@ -38,6 +39,15 @@ async def list_career_roles(
 ) -> list[CareerRoleResponse]:
     roles = await career_service.list_career_roles(limit=limit, offset=offset)
     return [CareerRoleResponse.model_validate(item) for item in roles]
+
+
+@router.get("/roles/{role_id}", response_model=CareerRoleDetailResponse)
+async def get_career_role_detail(
+    role_id: UUID,
+    _: User = Depends(get_current_user),
+    career_service: CareerRecommendationService = Depends(get_career_service),
+) -> CareerRoleDetailResponse:
+    return await career_service.get_career_role_detail(role_id)
 
 
 @router.post("/recommendations", response_model=list[CareerRecommendationItem])

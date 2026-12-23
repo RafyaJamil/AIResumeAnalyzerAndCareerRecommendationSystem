@@ -23,6 +23,7 @@ from app.modules.career_recommendation.repository import CareerRepository
 from app.modules.career_recommendation.schemas import (
     CareerAskResponse,
     CareerRecommendationItem,
+    CareerRoleDetailResponse,
 )
 from app.modules.llm.interfaces import LLMClient
 from app.modules.nlp_processing.pipeline import ResumeTextPreprocessor
@@ -58,6 +59,33 @@ class CareerRecommendationService:
 
     async def list_career_roles(self, *, limit: int = 50, offset: int = 0) -> list[CareerRole]:
         return await self._repo.list_career_roles(limit=limit, offset=offset)
+
+    async def get_career_role_detail(self, role_id: UUID) -> CareerRoleDetailResponse:
+        async with UnitOfWork(self._session) as uow:
+            role = await uow.career_roles.get_with_skills(role_id)
+            if role is None:
+                raise NotFoundError("Career role not found.", error_code="career_role_not_found")
+            return CareerRoleDetailResponse(
+                id=role.id,
+                slug=role.slug,
+                title=role.title,
+                description=role.description,
+                career_category=role.career_category,
+                seniority_level=role.seniority_level,
+                typical_responsibilities=role.typical_responsibilities,
+                required_skills=[
+                    {
+                        "skill_id": str(link.skill.id),
+                        "skill_slug": link.skill.slug,
+                        "skill_name": link.skill.skill_name,
+                        "category": link.skill.category,
+                        "importance_level": link.importance_level,
+                        "weight": link.weight,
+                        "target_proficiency": link.target_proficiency,
+                    }
+                    for link in role.role_skills
+                ],
+            )
 
     async def get_recommendations(
         self,

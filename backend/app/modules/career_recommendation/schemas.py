@@ -20,6 +20,10 @@ class CareerRoleResponse(BaseModel):
     typical_responsibilities: list[str] = Field(default_factory=list)
 
 
+class CareerRoleDetailResponse(CareerRoleResponse):
+    required_skills: list[dict[str, Any]] = Field(default_factory=list)
+
+
 class CareerRecommendationRequest(BaseModel):
     resume_id: UUID
     user_interests: list[str] = Field(default_factory=list)

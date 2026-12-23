@@ -18,7 +18,7 @@ export function RegisterPage() {
     setSubmitting(true);
     try {
       await register(fullName, email, password);
-      navigate("/");
+      navigate("/dashboard");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Unable to create account.");
     } finally {

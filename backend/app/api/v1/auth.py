@@ -7,9 +7,11 @@ from fastapi import APIRouter, Depends, status
 from app.api.deps import get_auth_service, get_current_user
 from app.db.models.user import User
 from app.modules.auth.schemas import (
+    ChangePasswordRequest,
     LogoutRequest,
     TokenPairResponse,
     TokenRefreshRequest,
+    UpdateProfileRequest,
     UserLoginRequest,
     UserRegisterRequest,
     UserResponse,
@@ -55,3 +57,21 @@ async def logout(
 @router.get("/me", response_model=UserResponse)
 async def get_me(current_user: User = Depends(get_current_user)) -> UserResponse:
     return UserResponse.model_validate(current_user)
+
+
+@router.patch("/me", response_model=UserResponse)
+async def update_me(
+    payload: UpdateProfileRequest,
+    current_user: User = Depends(get_current_user),
+    auth_service: AuthService = Depends(get_auth_service),
+) -> UserResponse:
+    return await auth_service.update_profile(current_user, payload)
+
+
+@router.post("/change-password", status_code=status.HTTP_204_NO_CONTENT)
+async def change_password(
+    payload: ChangePasswordRequest,
+    current_user: User = Depends(get_current_user),
+    auth_service: AuthService = Depends(get_auth_service),
+) -> None:
+    await auth_service.change_password(current_user, payload)
