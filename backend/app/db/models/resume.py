@@ -22,7 +22,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.constants import ResumeProcessingStatus
+from app.core.constants import ResumeProcessingStatus, SuggestionDecisionStatus
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
 
@@ -199,7 +199,63 @@ class ResumeAnalysis(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     weaknesses: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
     improvement_suggestions: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
     diagnostics: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
+    score_breakdown: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
+    score_limitations: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
     model_metadata: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
 
     resume: Mapped[Resume] = relationship(back_populates="analyses")
     resume_version: Mapped[ResumeVersion | None] = relationship(back_populates="analyses")
+    audit_suggestions: Mapped[list[ResumeAuditSuggestion]] = relationship(
+        back_populates="analysis",
+        cascade="all, delete-orphan",
+        order_by="ResumeAuditSuggestion.created_at",
+    )
+
+
+class ResumeAuditSuggestion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Normalized audit finding + human-in-the-loop review decision."""
+
+    __tablename__ = "resume_audit_suggestions"
+    __table_args__ = (
+        Index("ix_audit_suggestions_analysis_status", "analysis_id", "decision_status"),
+        CheckConstraint(
+            "confidence_score >= 0 AND confidence_score <= 1",
+            name="ck_audit_suggestion_confidence_range",
+        ),
+        CheckConstraint(
+            "rewrite_version >= 1",
+            name="ck_audit_suggestion_version_positive",
+        ),
+    )
+
+    analysis_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("resume_analysis.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    user_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    section_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    original_text: Mapped[str] = mapped_column(Text, nullable=False)
+    issue_category: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    severity: Mapped[str] = mapped_column(String(32), index=True, nullable=False)
+    explanation: Mapped[str] = mapped_column(Text, nullable=False)
+    recommended_improvement: Mapped[str] = mapped_column(Text, nullable=False)
+    suggested_rewrite: Mapped[str] = mapped_column(Text, nullable=False)
+    confidence_score: Mapped[float] = mapped_column(Float, nullable=False)
+    decision_status: Mapped[str] = mapped_column(
+        String(32),
+        default=SuggestionDecisionStatus.PENDING.value,
+        nullable=False,
+    )
+    user_edited_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    user_feedback: Mapped[str | None] = mapped_column(Text, nullable=True)
+    rewrite_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    analysis: Mapped[ResumeAnalysis] = relationship(back_populates="audit_suggestions")

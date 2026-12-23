@@ -12,7 +12,13 @@ from app.db.models.learning import (
     LearningResource,
     SkillGapAnalysis,
 )
-from app.db.models.resume import Resume, ResumeAnalysis, ResumeProfile, ResumeVersion
+from app.db.models.resume import (
+    Resume,
+    ResumeAnalysis,
+    ResumeAuditSuggestion,
+    ResumeProfile,
+    ResumeVersion,
+)
 from app.db.models.skill import ResumeSkill, Skill
 from app.db.models.user import RefreshToken, User
 
@@ -31,6 +37,7 @@ __all__ = [
     "RefreshToken",
     "Resume",
     "ResumeAnalysis",
+    "ResumeAuditSuggestion",
     "ResumeProfile",
     "ResumeSkill",
     "ResumeVersion",

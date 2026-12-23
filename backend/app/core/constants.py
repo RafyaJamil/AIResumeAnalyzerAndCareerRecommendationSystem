@@ -70,6 +70,30 @@ class IssueSeverity(StrEnum):
     INFO = "info"
 
 
+class AuditIssueCategory(StrEnum):
+    GRAMMAR_AND_SPELLING = "grammar_and_spelling"
+    FORMATTING = "formatting"
+    SECTION_COMPLETENESS = "section_completeness"
+    PROFESSIONAL_SUMMARY = "professional_summary"
+    EXPERIENCE_DESCRIPTION = "experience_description"
+    PROJECT_DESCRIPTION = "project_description"
+    SKILLS_RELEVANCE = "skills_relevance"
+    EDUCATION = "education"
+    REDUNDANCY = "redundancy"
+    IRRELEVANT_INFO = "irrelevant_info"
+    MISSING_INFO = "missing_info"
+    WEAK_VERBS_AND_VAGUENESS = "weak_verbs_and_vagueness"
+    ACHIEVEMENT_AND_IMPACT = "achievement_and_impact"
+
+
+class SuggestionDecisionStatus(StrEnum):
+    PENDING = "pending"
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"
+    EDITED = "edited"
+    REGENERATE_REQUESTED = "regenerate_requested"
+
+
 class MilestoneStatus(StrEnum):
     NOT_STARTED = "not_started"
     IN_PROGRESS = "in_progress"

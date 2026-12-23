@@ -11,6 +11,8 @@ from app.core.constants import JobStatus
 from app.core.logging import get_logger
 from app.db.session import get_session_factory, init_db_engine
 from app.db.unit_of_work import UnitOfWork
+from app.modules.llm.client import OpenAICompatibleLLMClient
+from app.modules.resume_evaluation.service import ResumeEvaluationService
 from app.modules.resume_processing.service import ResumeProcessingService
 from app.modules.resume_processing.storage import LocalFileStorage
 from app.workers.celery_app import celery_app
@@ -69,11 +71,54 @@ def ingest_and_parse_resume(self, job_id: str, resume_id: str, user_id: str) -> 
     return asyncio.run(_run_resume_ingestion(job_id, resume_id, user_id))
 
 
+async def _run_resume_evaluation(job_id: str, resume_id: str, user_id: str) -> dict[str, object]:
+    settings = get_settings()
+    init_db_engine(settings)
+    session_factory = get_session_factory()
+
+    async with session_factory() as session:
+        async with UnitOfWork(session) as uow:
+            job = await uow.background_jobs.get_by_id(UUID(job_id))
+            if job is not None:
+                job.status = JobStatus.RUNNING.value
+                job.started_at = datetime.now(UTC)
+
+        try:
+            service = ResumeEvaluationService(
+                session=session,
+                llm_client=OpenAICompatibleLLMClient(settings) if settings.llm_configured else None,
+            )
+            analysis = await service.run_audit(
+                resume_id=UUID(resume_id),
+                user_id=UUID(user_id),
+            )
+            summary = {
+                "analysis_id": str(analysis.id),
+                "overall_score": analysis.overall_score,
+                "issues_found": len(analysis.audit_suggestions),
+            }
+            async with UnitOfWork(session) as uow:
+                job = await uow.background_jobs.get_by_id(UUID(job_id))
+                if job is not None:
+                    job.status = JobStatus.SUCCEEDED.value
+                    job.result_summary = summary
+                    job.completed_at = datetime.now(UTC)
+            return summary
+        except Exception as exc:
+            async with UnitOfWork(session) as uow:
+                job = await uow.background_jobs.get_by_id(UUID(job_id))
+                if job is not None:
+                    job.status = JobStatus.FAILED.value
+                    job.error_message = str(exc)
+                    job.completed_at = datetime.now(UTC)
+            raise
+
+
 @celery_app.task(bind=True, name="resume.evaluate")
-def evaluate_resume(self, job_id: str, resume_version_id: str) -> dict[str, str]:
-    """Generate structured diagnostics and context-aware suggestions (wired in Phase 3)."""
-    logger.info("task_not_implemented", task=self.name, job_id=job_id, version_id=resume_version_id)
-    raise NotImplementedError("Resume evaluation task implementation is scheduled for Phase 3.")
+def evaluate_resume(self, job_id: str, resume_id: str, user_id: str) -> dict[str, object]:
+    """Run the LangGraph Resume Audit Agent asynchronously."""
+    logger.info("resume_audit_started", task=self.name, job_id=job_id, resume_id=resume_id)
+    return asyncio.run(_run_resume_evaluation(job_id, resume_id, user_id))
 
 
 @celery_app.task(bind=True, name="embeddings.index_resume_version")

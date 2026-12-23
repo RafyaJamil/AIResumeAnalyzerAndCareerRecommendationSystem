@@ -8,7 +8,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from app.core.constants import ResumeFileFormat, ResumeProcessingStatus
-from app.db.models.resume import Resume, ResumeAnalysis, ResumeProfile, ResumeVersion
+from app.db.models.resume import (
+    Resume,
+    ResumeAnalysis,
+    ResumeAuditSuggestion,
+    ResumeProfile,
+    ResumeVersion,
+)
 from app.db.repositories.base import BaseRepository
 
 
@@ -142,6 +148,7 @@ class ResumeRepository(BaseRepository[Resume]):
         stmt = (
             select(ResumeAnalysis)
             .where(ResumeAnalysis.resume_id == resume_id)
+            .options(selectinload(ResumeAnalysis.audit_suggestions))
             .order_by(ResumeAnalysis.created_at.desc())
             .limit(1)
         )
@@ -151,3 +158,14 @@ class ResumeRepository(BaseRepository[Resume]):
         self._session.add(analysis)
         await self._session.flush()
         return analysis
+
+    async def get_suggestion_for_user(
+        self,
+        suggestion_id: UUID,
+        user_id: UUID,
+    ) -> ResumeAuditSuggestion | None:
+        stmt = select(ResumeAuditSuggestion).where(
+            ResumeAuditSuggestion.id == suggestion_id,
+            ResumeAuditSuggestion.user_id == user_id,
+        )
+        return (await self._session.execute(stmt)).scalar_one_or_none()

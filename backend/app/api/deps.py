@@ -24,6 +24,7 @@ from app.modules.learning_plan.service import LearningPlanService
 from app.modules.llm.client import OpenAICompatibleLLMClient
 from app.modules.llm.interfaces import LLMClient
 from app.modules.resume_evaluation.service import ResumeEvaluationService
+from app.modules.vector_search.embeddings import SentenceTransformerEmbeddingProvider
 from app.modules.resume_processing.service import ResumeProcessingService
 from app.modules.resume_processing.storage import FileStorageBackend, LocalFileStorage
 from app.modules.skill_gap.service import SkillGapService
@@ -68,9 +69,16 @@ def get_resume_service(
 
 def get_evaluation_service(
     session: AsyncSession = Depends(get_db_session),
+    settings: Settings = Depends(get_settings),
     llm_client: LLMClient = Depends(get_llm_client),
 ) -> ResumeEvaluationService:
-    return ResumeEvaluationService(session, llm_client)
+    resolved_llm = llm_client if settings.llm_configured else None
+    embedding_provider = SentenceTransformerEmbeddingProvider(settings)
+    return ResumeEvaluationService(
+        session,
+        llm_client=resolved_llm,
+        embedding_provider=embedding_provider,
+    )
 
 
 def get_career_service(
