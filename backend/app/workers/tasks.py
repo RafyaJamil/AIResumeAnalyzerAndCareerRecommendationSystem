@@ -2,17 +2,71 @@
 
 from __future__ import annotations
 
+import asyncio
+from datetime import UTC, datetime
+from uuid import UUID
+
+from app.core.config import get_settings
+from app.core.constants import JobStatus
 from app.core.logging import get_logger
+from app.db.session import get_session_factory, init_db_engine
+from app.db.unit_of_work import UnitOfWork
+from app.modules.resume_processing.service import ResumeProcessingService
+from app.modules.resume_processing.storage import LocalFileStorage
 from app.workers.celery_app import celery_app
 
 logger = get_logger(__name__)
 
 
+async def _run_resume_ingestion(job_id: str, resume_id: str, user_id: str) -> dict[str, object]:
+    settings = get_settings()
+    init_db_engine(settings)
+    session_factory = get_session_factory()
+
+    async with session_factory() as session:
+        async with UnitOfWork(session) as uow:
+            job = await uow.background_jobs.get_by_id(UUID(job_id))
+            if job is not None:
+                job.status = JobStatus.RUNNING.value
+                job.started_at = datetime.now(UTC)
+
+        try:
+            service = ResumeProcessingService(
+                session=session,
+                storage=LocalFileStorage(settings.upload_dir),
+                settings=settings,
+            )
+            profile = await service.process_resume(
+                resume_id=UUID(resume_id),
+                user_id=UUID(user_id),
+            )
+            summary = {
+                "resume_id": resume_id,
+                "skills_extracted": len(profile.skills),
+                "embeddings_stored": profile.embeddings_stored,
+            }
+            async with UnitOfWork(session) as uow:
+                job = await uow.background_jobs.get_by_id(UUID(job_id))
+                if job is not None:
+                    job.status = JobStatus.SUCCEEDED.value
+                    job.result_summary = summary
+                    job.completed_at = datetime.now(UTC)
+            return summary
+        except Exception as exc:
+            async with UnitOfWork(session) as uow:
+                job = await uow.background_jobs.get_by_id(UUID(job_id))
+                if job is not None:
+                    job.status = JobStatus.FAILED.value
+                    job.error_message = str(exc)
+                    job.completed_at = datetime.now(UTC)
+            raise
+
+
 @celery_app.task(bind=True, name="resume.ingest_and_parse")
-def ingest_and_parse_resume(self, job_id: str, resume_version_id: str) -> dict[str, str]:
-    """Extract text, normalize, segment sections, and run NER/skills (wired in Phase 2)."""
-    logger.info("task_not_implemented", task=self.name, job_id=job_id, version_id=resume_version_id)
-    raise NotImplementedError("Resume ingestion task implementation is scheduled for Phase 2.")
+def ingest_and_parse_resume(self, job_id: str, resume_id: str, user_id: str) -> dict[str, object]:
+    """Extract text, normalize, segment sections, run NER/skills, and index embeddings."""
+    logger.info("resume_ingestion_started", task=self.name, job_id=job_id, resume_id=resume_id)
+    return asyncio.run(_run_resume_ingestion(job_id, resume_id, user_id))
 
 
 @celery_app.task(bind=True, name="resume.evaluate")

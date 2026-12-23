@@ -24,16 +24,22 @@ dependencies = [
     "argon2-cffi>=23.1.0,<24.0.0",
     "PyJWT>=2.10.0,<3.0.0",
     "structlog>=24.4.0,<25.0.0",
-    "pypdf>=5.1.0,<6.0.0",
+    "PyMuPDF>=1.24.10,<2.0.0",
     "python-docx>=1.1.2,<2.0.0",
     "langgraph>=0.2.50,<1.0.0",
     "langchain-core>=0.3.20,<1.0.0",
 ]
 
 [project.optional-dependencies]
+ocr = [
+    "paddlepaddle>=2.6.2",
+    "paddleocr>=2.9.1",
+]
 ml = [
     "transformers>=4.46.0,<5.0.0",
     "sentence-transformers>=3.3.0,<4.0.0",
+    "gliner>=0.2.13,<1.0.0",
+    "spacy>=3.8.0,<4.0.0",
     "torch>=2.5.0,<3.0.0",
 ]
 dev = [

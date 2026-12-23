@@ -58,11 +58,20 @@ class Settings(BaseSettings):
     max_upload_size_mb: int = 10
 
     # AI / ML model identifiers (lazy-loaded on demand)
+    # Note: If switching EMBEDDING_MODEL_NAME to BAAI/bge-base-en-v1.5 (768-dim),
+    # set EMBEDDING_DIMENSION=768 and apply a matching Alembic migration for embeddings.embedding.
     embedding_model_name: str = "BAAI/bge-small-en-v1.5"
     embedding_dimension: int = 384
+    cross_encoder_model_name: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    enable_cross_encoder_reranking: bool = True
     hf_ner_model_name: str = "dslim/bert-base-NER"
     hf_skill_model_name: str = "jjzha/jobbert_knowledge_extraction"
     hf_zero_shot_model_name: str = "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli"
+    gliner_model_name: str = "urchade/gliner_medium-v2.1"
+    spacy_model_name: str = "en_core_web_sm"
+    enable_ocr_fallback: bool = True
+    ocr_min_chars_per_page: int = 40
+    ocr_language: str = "en"
     ml_device: str = "cpu"
     hf_cache_dir: Path | None = None
 

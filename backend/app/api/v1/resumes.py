@@ -1,4 +1,4 @@
-"""Resume upload and management endpoints."""
+"""Resume upload, processing, profile retrieval, and management endpoints."""
 
 from __future__ import annotations
 
@@ -8,7 +8,11 @@ from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
 
 from app.api.deps import get_current_user, get_resume_service
 from app.db.models.user import User
-from app.modules.resume_processing.schemas import ResumeResponse, ResumeUploadAcceptedResponse
+from app.modules.resume_processing.schemas import (
+    ResumeProfileDetailResponse,
+    ResumeResponse,
+    ResumeUploadAcceptedResponse,
+)
 from app.modules.resume_processing.service import ResumeProcessingService
 
 router = APIRouter(prefix="/resumes", tags=["Resumes"])
@@ -30,6 +34,24 @@ async def upload_resume(
         filename=file.filename or "resume.pdf",
         content=content,
     )
+
+
+@router.post("/{resume_id}/process", response_model=ResumeProfileDetailResponse)
+async def process_resume(
+    resume_id: UUID,
+    current_user: User = Depends(get_current_user),
+    resume_service: ResumeProcessingService = Depends(get_resume_service),
+) -> ResumeProfileDetailResponse:
+    return await resume_service.process_resume(resume_id=resume_id, user_id=current_user.id)
+
+
+@router.get("/{resume_id}/profile", response_model=ResumeProfileDetailResponse)
+async def get_resume_profile(
+    resume_id: UUID,
+    current_user: User = Depends(get_current_user),
+    resume_service: ResumeProcessingService = Depends(get_resume_service),
+) -> ResumeProfileDetailResponse:
+    return await resume_service.get_profile(resume_id=resume_id, user_id=current_user.id)
 
 
 @router.get("", response_model=list[ResumeResponse])

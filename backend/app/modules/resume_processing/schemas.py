@@ -1,13 +1,14 @@
-"""Schemas for resume processing and version metadata."""
+"""Schemas for resume processing, version metadata, and extracted profile responses."""
 
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
-from app.core.constants import ResumeFileFormat, ResumeProcessingStatus
+from app.core.constants import ResumeFileFormat, ResumeProcessingStatus, SkillCategory
 
 
 class ResumeVersionResponse(BaseModel):
@@ -50,3 +51,28 @@ class ResumeUploadAcceptedResponse(BaseModel):
     job_id: UUID | None = None
     status: ResumeProcessingStatus
     message: str
+
+
+class ExtractedSkillResponse(BaseModel):
+    skill_id: UUID
+    skill_name: str
+    slug: str
+    category: SkillCategory
+    confidence_score: float
+    proficiency_estimate: float | None = None
+    extraction_source: str
+    evidence: str | None = None
+
+
+class ResumeProfileDetailResponse(BaseModel):
+    resume_id: UUID
+    processing_status: ResumeProcessingStatus
+    summary: str | None = None
+    education: list[dict[str, Any]] = Field(default_factory=list)
+    experience: list[dict[str, Any]] = Field(default_factory=list)
+    projects: list[dict[str, Any]] = Field(default_factory=list)
+    certifications: list[dict[str, Any]] = Field(default_factory=list)
+    contact_metadata: dict[str, Any] = Field(default_factory=dict)
+    extracted_entities: dict[str, Any] = Field(default_factory=dict)
+    skills: list[ExtractedSkillResponse] = Field(default_factory=list)
+    embeddings_stored: int = 0
