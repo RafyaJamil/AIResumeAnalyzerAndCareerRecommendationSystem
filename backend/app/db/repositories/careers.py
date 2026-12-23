@@ -54,3 +54,37 @@ class CareerRecommendationRepository(BaseRepository[CareerRecommendation]):
             stmt = stmt.where(CareerRecommendation.resume_id == resume_id)
         stmt = stmt.order_by(CareerRecommendation.match_score.desc())
         return list((await self._session.execute(stmt)).scalars().all())
+
+    async def upsert_recommendation(
+        self,
+        *,
+        user_id: UUID,
+        resume_id: UUID,
+        career_role_id: UUID,
+        match_score: float,
+        semantic_similarity_score: float | None,
+        skill_overlap_score: float | None,
+        explanation: str,
+        score_breakdown: dict,
+    ) -> CareerRecommendation:
+        stmt = select(CareerRecommendation).where(
+            CareerRecommendation.user_id == user_id,
+            CareerRecommendation.resume_id == resume_id,
+            CareerRecommendation.career_role_id == career_role_id,
+        )
+        record = (await self._session.execute(stmt)).scalar_one_or_none()
+        if record is None:
+            record = CareerRecommendation(
+                user_id=user_id,
+                resume_id=resume_id,
+                career_role_id=career_role_id,
+                match_score=match_score,
+            )
+            self._session.add(record)
+        record.match_score = match_score
+        record.semantic_similarity_score = semantic_similarity_score
+        record.skill_overlap_score = skill_overlap_score
+        record.explanation = explanation
+        record.score_breakdown = score_breakdown
+        await self._session.flush()
+        return record

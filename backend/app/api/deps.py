@@ -19,12 +19,14 @@ from app.db.session import get_db_session
 from app.db.unit_of_work import UnitOfWork
 from app.modules.auth.repository import AuthRepository
 from app.modules.auth.service import AuthService
+from app.modules.career_recommendation.engine import ArtifactMLCareerRanker
 from app.modules.career_recommendation.service import CareerRecommendationService
 from app.modules.learning_plan.service import LearningPlanService
 from app.modules.llm.client import OpenAICompatibleLLMClient
 from app.modules.llm.interfaces import LLMClient
 from app.modules.resume_evaluation.service import ResumeEvaluationService
 from app.modules.vector_search.embeddings import SentenceTransformerEmbeddingProvider
+from app.modules.vector_search.reranker import CrossEncoderReranker
 from app.modules.resume_processing.service import ResumeProcessingService
 from app.modules.resume_processing.storage import FileStorageBackend, LocalFileStorage
 from app.modules.skill_gap.service import SkillGapService
@@ -83,8 +85,16 @@ def get_evaluation_service(
 
 def get_career_service(
     session: AsyncSession = Depends(get_db_session),
+    settings: Settings = Depends(get_settings),
+    llm_client: LLMClient = Depends(get_llm_client),
 ) -> CareerRecommendationService:
-    return CareerRecommendationService(session)
+    return CareerRecommendationService(
+        session,
+        embedding_provider=SentenceTransformerEmbeddingProvider(settings),
+        reranker=CrossEncoderReranker(settings) if settings.enable_cross_encoder_reranking else None,
+        llm_client=llm_client if settings.llm_configured else None,
+        ml_ranker=ArtifactMLCareerRanker(settings.career_ranker_model_path),
+    )
 
 
 def get_skill_gap_service(

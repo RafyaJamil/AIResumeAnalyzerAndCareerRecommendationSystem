@@ -74,6 +74,7 @@ class Settings(BaseSettings):
     ocr_language: str = "en"
     ml_device: str = "cpu"
     hf_cache_dir: Path | None = None
+    career_ranker_model_path: Path | None = None
 
     # Provider-agnostic LLM configuration (OpenAI-compatible endpoint)
     llm_base_url: str | None = None
