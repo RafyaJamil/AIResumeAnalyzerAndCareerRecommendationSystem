@@ -133,7 +133,7 @@ export function AnalysisPage() {
                 <h4 style={{ margin: "0 0 8px" }}>{section}</h4>
                 <div style={{ display: "grid", gap: 8 }}>
                   {items.map((item) => (
-                    <div key={item.id} style={{ background: "var(--bg)", padding: 12, borderRadius: 8 }}>
+                    <div key={item.id} className="subcard">
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                         <span className={`badge ${item.severity === "critical" ? "badge-error" : "badge-warn"}`}>
                           {item.severity} • {item.issue_category}

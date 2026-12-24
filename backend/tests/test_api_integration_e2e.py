@@ -31,8 +31,9 @@ from app.core.constants import (
     SuggestionDecisionStatus,
     UserRole,
 )
+import app.db.models  # noqa: F401 - register all ORM models on Base.metadata
 from app.core.rate_limit import RateLimitMiddleware
-from app.db.models import Base
+from app.db.base import Base
 from app.main import create_app
 
 
@@ -89,11 +90,15 @@ def test_rate_limit_middleware_enforces_429() -> None:
 
 
 def test_auth_rejects_unauthenticated_protected_endpoints(test_settings: Settings) -> None:
+    from app.db.session import get_session_factory
+
     app = create_app(test_settings)
-    client = TestClient(app)
-    assert client.get("/api/v1/auth/me").status_code == 401
-    assert client.get("/api/v1/resumes").status_code == 401
-    assert client.get("/api/v1/learning-plans").status_code == 401
+    with TestClient(app) as client:
+        # Lifespan startup initializes the session factory; auth still rejects missing tokens with 401.
+        assert get_session_factory() is not None
+        assert client.get("/api/v1/auth/me").status_code == 401
+        assert client.get("/api/v1/resumes").status_code == 401
+        assert client.get("/api/v1/learning-plans").status_code == 401
 
 
 def test_full_end_to_end_user_journey_api_integration(test_settings: Settings) -> None:

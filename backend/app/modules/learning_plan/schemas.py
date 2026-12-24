@@ -96,6 +96,7 @@ class LearningPlanProgressSummary(BaseModel):
     total_milestones: int
     progress_percentage: float
     skill_completion_status: dict[str, str]
+    milestone_statuses: dict[str, str] = Field(default_factory=dict)
 
 
 class LearningPlanResponse(BaseModel):

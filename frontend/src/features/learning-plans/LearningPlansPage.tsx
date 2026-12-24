@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { CheckCircle2, GraduationCap, RefreshCw } from "lucide-react";
+import { CheckCircle2, ExternalLink, GraduationCap, RefreshCw } from "lucide-react";
 import { ApiError, apiRequest } from "../../shared/api/client";
 import { EmptyState } from "../../shared/components/EmptyState";
 import type { CareerRoleDTO, LearningPlanDTO, ResumeDTO } from "../../shared/types/api";
+
+const HOUR_PRESETS = [5, 10, 15];
 
 export function LearningPlansPage() {
   const [plans, setPlans] = useState<LearningPlanDTO[]>([]);
@@ -13,7 +15,9 @@ export function LearningPlansPage() {
   const [hoursPerWeek, setHoursPerWeek] = useState(10);
   const [knowledgeLevel, setKnowledgeLevel] = useState("intermediate");
   const [preference, setPreference] = useState("balanced");
+  const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const loadPlans = useCallback(async () => {
@@ -22,19 +26,29 @@ export function LearningPlansPage() {
   }, []);
 
   useEffect(() => {
-    Promise.all([
-      loadPlans().catch(() => undefined),
-      apiRequest<CareerRoleDTO[]>("/careers/roles?limit=100").catch(() => []),
-      apiRequest<ResumeDTO[]>("/resumes").catch(() => []),
-    ])
-      .then(([, roleList, resumeList]) => {
+    const init = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const [planList, roleList, resumeList] = await Promise.all([
+          apiRequest<LearningPlanDTO[]>("/learning-plans"),
+          apiRequest<CareerRoleDTO[]>("/careers/roles?limit=100"),
+          apiRequest<ResumeDTO[]>("/resumes"),
+        ]);
+        setPlans(planList);
         setRoles(roleList);
         setResumes(resumeList);
         if (roleList[0]) setCareerRoleId(roleList[0].id);
-        if (resumeList[0]) setResumeId(resumeList[0].id);
-      })
-      .catch((err) => setError(err instanceof ApiError ? err.message : "Failed to initialize roadmaps."));
-  }, [loadPlans]);
+        const readyResume = resumeList.find((r) => r.processing_status === "ready");
+        if (readyResume) setResumeId(readyResume.id);
+      } catch (err) {
+        setError(err instanceof ApiError ? err.message : "Failed to load learning roadmaps.");
+      } finally {
+        setLoading(false);
+      }
+    };
+    void init();
+  }, []);
 
   const handleGenerate = async (event: FormEvent) => {
     event.preventDefault();
@@ -42,7 +56,7 @@ export function LearningPlansPage() {
     setError(null);
     setGenerating(true);
     try {
-      await apiRequest<LearningPlanDTO>("/learning-plans", {
+      const created = await apiRequest<LearningPlanDTO>("/learning-plans", {
         method: "POST",
         body: JSON.stringify({
           career_role_id: careerRoleId,
@@ -52,6 +66,7 @@ export function LearningPlansPage() {
           learning_preference: preference,
         }),
       });
+      setPlans((prev) => [created, ...prev]);
       await loadPlans();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Roadmap generation failed.");
@@ -62,6 +77,8 @@ export function LearningPlansPage() {
 
   const handleToggleMilestone = async (planId: string, milestoneId: string, currentStatus: string) => {
     const nextStatus = currentStatus === "completed" ? "in_progress" : "completed";
+    setError(null);
+    setTogglingId(milestoneId);
     try {
       await apiRequest(`/learning-plans/${planId}/milestones/${milestoneId}`, {
         method: "PATCH",
@@ -73,6 +90,8 @@ export function LearningPlansPage() {
       await loadPlans();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to update milestone progress.");
+    } finally {
+      setTogglingId(null);
     }
   };
 
@@ -95,6 +114,10 @@ export function LearningPlansPage() {
       setGenerating(false);
     }
   };
+
+  if (loading) {
+    return <p className="muted">Loading your personalized learning roadmaps...</p>;
+  }
 
   return (
     <div style={{ display: "grid", gap: 20 }}>
@@ -119,20 +142,37 @@ export function LearningPlansPage() {
             <label className="label" htmlFor="lp-resume">Resume Context</label>
             <select id="lp-resume" className="input" value={resumeId} onChange={(e) => setResumeId(e.target.value)}>
               <option value="">No resume (role baseline)</option>
-              {resumes.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}
+              {resumes.map((r) => (
+                <option key={r.id} value={r.id} disabled={r.processing_status !== "ready"}>
+                  {r.title} ({r.processing_status})
+                </option>
+              ))}
             </select>
           </div>
           <div>
             <label className="label" htmlFor="lp-hours">Weekly Study Hours</label>
-            <input
-              id="lp-hours"
-              className="input"
-              type="number"
-              min={1}
-              max={60}
-              value={hoursPerWeek}
-              onChange={(e) => setHoursPerWeek(Number(e.target.value))}
-            />
+            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+              {HOUR_PRESETS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  className={`btn ${hoursPerWeek === preset ? "btn-primary" : "btn-secondary"}`}
+                  style={{ padding: "8px 10px" }}
+                  onClick={() => setHoursPerWeek(preset)}
+                >
+                  {preset}h
+                </button>
+              ))}
+              <input
+                id="lp-hours"
+                className="input"
+                type="number"
+                min={1}
+                max={60}
+                value={hoursPerWeek}
+                onChange={(e) => setHoursPerWeek(Number(e.target.value))}
+              />
+            </div>
           </div>
         </div>
         <div className="grid-2">
@@ -183,6 +223,10 @@ export function LearningPlansPage() {
                 </button>
               </div>
 
+              {plan.roadmap.summary ? (
+                <p className="muted" style={{ margin: 0, fontSize: "0.9rem" }}>{plan.roadmap.summary}</p>
+              ) : null}
+
               {plan.progress_summary ? (
                 <div>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.86rem", marginBottom: 6 }}>
@@ -204,15 +248,28 @@ export function LearningPlansPage() {
                   <div className="muted" style={{ fontSize: "0.85rem", marginBottom: 8 }}>
                     <strong>Portfolio Project:</strong> {phase.portfolio_project}
                   </div>
-                  <div style={{ display: "grid", gap: 6 }}>
+                  <div style={{ display: "grid", gap: 8 }}>
                     {phase.milestones.map((ms) => (
-                      <div key={`${phase.phase_number}-${ms.week_number}`} style={{ background: "var(--bg)", padding: 10, borderRadius: 8 }}>
-                        <strong>Week {ms.week_number}: {ms.title}</strong> ({ms.estimated_hours}h)
+                      <div key={`${phase.phase_number}-${ms.week_number}`} className="subcard">
+                        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                          <strong>Week {ms.week_number}: {ms.title}</strong>
+                          <span className="badge">{ms.estimated_hours}h</span>
+                        </div>
+                        {ms.practical_assignments?.length > 0 ? (
+                          <div className="muted" style={{ fontSize: "0.84rem", marginTop: 6 }}>
+                            <strong>Objective / Assignment:</strong> {ms.practical_assignments.join("; ")}
+                          </div>
+                        ) : null}
+                        {ms.assessment_checkpoint ? (
+                          <div className="muted" style={{ fontSize: "0.83rem", marginTop: 4 }}>
+                            <strong>Checkpoint:</strong> {ms.assessment_checkpoint}
+                          </div>
+                        ) : null}
                         {ms.recommended_resources.length > 0 ? (
-                          <div className="pill-list" style={{ marginTop: 6 }}>
+                          <div className="pill-list" style={{ marginTop: 8 }}>
                             {ms.recommended_resources.map((res) => (
-                              <a key={res.url} href={res.url} target="_blank" rel="noreferrer" className="badge" style={{ color: "#a5b4fc" }}>
-                                {res.title} ({res.provider})
+                              <a key={res.url} href={res.url} target="_blank" rel="noreferrer" className="badge badge-link">
+                                <ExternalLink size={12} /> {res.title} ({res.provider})
                               </a>
                             ))}
                           </div>
@@ -227,17 +284,22 @@ export function LearningPlansPage() {
                 <strong>Milestone Checklist</strong>
                 {plan.milestones.map((m) => {
                   const firstSkill = m.target_skills[0] ?? "";
-                  const st = plan.progress_summary?.skill_completion_status[firstSkill] ?? "not_started";
+                  const st =
+                    plan.progress_summary?.milestone_statuses?.[m.id] ??
+                    plan.progress_summary?.skill_completion_status[firstSkill] ??
+                    "not_started";
+                  const isDone = st === "completed";
                   return (
                     <div key={m.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
                       <span style={{ fontSize: "0.9rem" }}>{m.title}</span>
                       <button
                         type="button"
-                        className={`btn ${st === "completed" ? "btn-primary" : "btn-secondary"}`}
+                        className={`btn ${isDone ? "btn-primary" : "btn-secondary"}`}
+                        disabled={togglingId === m.id}
                         onClick={() => void handleToggleMilestone(plan.id, m.id, st)}
                       >
                         <CheckCircle2 size={15} />
-                        <span>{st === "completed" ? "Completed" : "Mark Complete"}</span>
+                        <span>{togglingId === m.id ? "Saving..." : isDone ? "Completed" : "Mark Complete"}</span>
                       </button>
                     </div>
                   );

@@ -196,6 +196,7 @@ export interface LearningPlanProgressSummaryDTO {
   total_milestones: number;
   progress_percentage: number;
   skill_completion_status: Record<string, string>;
+  milestone_statuses?: Record<string, string>;
 }
 
 export interface LearningPlanDTO {

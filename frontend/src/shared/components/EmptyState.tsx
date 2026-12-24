@@ -10,7 +10,7 @@ interface EmptyStateProps {
 export function EmptyState({ icon, title, description, action }: EmptyStateProps) {
   return (
     <div className="card empty-state">
-      <div style={{ color: "#818cf8" }}>{icon}</div>
+      <div className="brand-icon">{icon}</div>
       <h3 style={{ margin: 0 }}>{title}</h3>
       <p className="muted" style={{ margin: 0, maxWidth: 460 }}>
         {description}

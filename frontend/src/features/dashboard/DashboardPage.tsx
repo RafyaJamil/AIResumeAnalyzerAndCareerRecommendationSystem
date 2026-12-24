@@ -82,7 +82,7 @@ export function DashboardPage() {
       <div className="grid-3">
         <div className="card">
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-            <FileText size={18} color="#818cf8" />
+            <FileText size={18} className="brand-icon" />
             <strong>Latest Resume</strong>
           </div>
           {latestResume ? (
@@ -93,13 +93,13 @@ export function DashboardPage() {
               </div>
             </>
           ) : (
-            <div className="muted">No resume uploaded yet. <Link to="/resumes" style={{ color: "#a5b4fc" }}>Upload now</Link></div>
+            <div className="muted">No resume uploaded yet. <Link to="/resumes" className="link-accent">Upload now</Link></div>
           )}
         </div>
 
         <div className="card">
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-            <FileSearch size={18} color="#818cf8" />
+            <FileSearch size={18} className="brand-icon" />
             <strong>Resume Audit Score</strong>
           </div>
           {analysis?.overall_score != null ? (
@@ -110,13 +110,13 @@ export function DashboardPage() {
               </div>
             </>
           ) : (
-            <div className="muted">Not audited yet. <Link to="/analysis" style={{ color: "#a5b4fc" }}>Run audit</Link></div>
+            <div className="muted">Not audited yet. <Link to="/analysis" className="link-accent">Run audit</Link></div>
           )}
         </div>
 
         <div className="card">
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-            <GraduationCap size={18} color="#818cf8" />
+            <GraduationCap size={18} className="brand-icon" />
             <strong>Learning Roadmap Progress</strong>
           </div>
           {latestPlan?.progress_summary ? (
@@ -133,7 +133,7 @@ export function DashboardPage() {
               </div>
             </>
           ) : (
-            <div className="muted">No roadmap yet. <Link to="/learning-plans" style={{ color: "#a5b4fc" }}>Create roadmap</Link></div>
+            <div className="muted">No roadmap yet. <Link to="/learning-plans" className="link-accent">Create roadmap</Link></div>
           )}
         </div>
       </div>
@@ -142,7 +142,7 @@ export function DashboardPage() {
         <div className="card" style={{ display: "grid", gap: 10 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <strong>Identified Strengths &amp; Key Issues</strong>
-            <Link to="/suggestions" style={{ color: "#a5b4fc", fontSize: "0.85rem" }}>Review suggestions</Link>
+            <Link to="/suggestions" className="link-accent" style={{ fontSize: "0.85rem" }}>Review suggestions</Link>
           </div>
           {analysis ? (
             <>
@@ -171,16 +171,16 @@ export function DashboardPage() {
         <div className="card" style={{ display: "grid", gap: 10 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <Briefcase size={17} color="#818cf8" />
+              <Briefcase size={17} className="brand-icon" />
               <strong>Top Career Recommendations</strong>
             </div>
-            <Link to="/careers" style={{ color: "#a5b4fc", fontSize: "0.85rem" }}>Explore all</Link>
+            <Link to="/careers" className="link-accent" style={{ fontSize: "0.85rem" }}>Explore all</Link>
           </div>
           {recommendations.length > 0 ? (
             <div style={{ display: "grid", gap: 8 }}>
               {recommendations.slice(0, 3).map((rec) => (
                 <div key={rec.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <Link to={`/careers/${rec.career_role_id}`} style={{ color: "#c7d2fe", fontWeight: 500 }}>
+                  <Link to={`/careers/${rec.career_role_id}`} className="link-accent">
                     {rolesById[rec.career_role_id]?.title ?? "Career Role"}
                   </Link>
                   <span className="badge badge-ok">{rec.match_score.toFixed(1)}% match</span>
@@ -196,10 +196,10 @@ export function DashboardPage() {
       <div className="card" style={{ display: "grid", gap: 10 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Target size={17} color="#818cf8" />
+            <Target size={17} className="brand-icon" />
             <strong>Latest Skill Gap Summary</strong>
           </div>
-          <Link to="/skill-gaps" style={{ color: "#a5b4fc", fontSize: "0.85rem" }}>Open Skill Gap Dashboard</Link>
+          <Link to="/skill-gaps" className="link-accent" style={{ fontSize: "0.85rem" }}>Open Skill Gap Dashboard</Link>
         </div>
         {latestGap ? (
           <div style={{ display: "flex", gap: 18, flexWrap: "wrap", alignItems: "center" }}>

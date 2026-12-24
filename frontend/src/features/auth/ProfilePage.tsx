@@ -68,7 +68,7 @@ export function ProfilePage() {
 
       <form className="card" onSubmit={handleProfileSave} style={{ display: "grid", gap: 14 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <User size={18} color="#818cf8" />
+          <User size={18} className="brand-icon" />
           <strong>Account Details</strong>
         </div>
         <div>
@@ -95,7 +95,7 @@ export function ProfilePage() {
 
       <form className="card" onSubmit={handlePasswordChange} style={{ display: "grid", gap: 14 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <KeyRound size={18} color="#818cf8" />
+          <KeyRound size={18} className="brand-icon" />
           <strong>Change Password</strong>
         </div>
         <div>

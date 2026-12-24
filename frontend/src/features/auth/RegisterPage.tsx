@@ -75,7 +75,7 @@ export function RegisterPage() {
           </button>
         </form>
         <p className="muted" style={{ marginTop: 18, marginBottom: 0, fontSize: "0.88rem" }}>
-          Already have an account? <Link to="/login" style={{ color: "#a5b4fc" }}>Sign in</Link>
+          Already have an account? <Link to="/login" className="link-accent">Sign in</Link>
         </p>
       </div>
     </div>

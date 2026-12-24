@@ -23,6 +23,16 @@ class CareerRoleRepository(BaseRepository[CareerRole]):
         )
         return list((await self._session.execute(stmt)).scalars().all())
 
+    async def list_catalog_with_skills(self, *, limit: int = 100) -> list[CareerRole]:
+        """Eager-load role_skills and Skill in a single query batch to eliminate N+1 reads."""
+        stmt = (
+            select(CareerRole)
+            .options(selectinload(CareerRole.role_skills).selectinload(CareerSkill.skill))
+            .order_by(CareerRole.career_category.asc(), CareerRole.title.asc())
+            .limit(limit)
+        )
+        return list((await self._session.execute(stmt)).scalars().all())
+
     async def get_by_slug(self, slug: str) -> CareerRole | None:
         stmt = (
             select(CareerRole)

@@ -32,7 +32,7 @@ export function AppShell() {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand">
-          <Bot size={22} color="#818cf8" />
+          <Bot size={22} className="brand-icon" />
           <span>CareerLens AI</span>
         </div>
 

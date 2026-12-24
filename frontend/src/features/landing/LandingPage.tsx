@@ -43,7 +43,7 @@ export function LandingPage() {
       <div style={{ maxWidth: 1120, margin: "0 auto", display: "grid", gap: 40 }}>
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div className="brand" style={{ padding: 0 }}>
-            <Bot size={26} color="#818cf8" />
+            <Bot size={26} className="brand-icon" />
             <span style={{ fontSize: "1.15rem" }}>CareerLens AI</span>
           </div>
           <div style={{ display: "flex", gap: 12 }}>
@@ -85,7 +85,7 @@ export function LandingPage() {
         <section className="grid-3">
           {capabilities.map(({ icon: Icon, title, desc }) => (
             <div key={title} className="card" style={{ display: "grid", gap: 10 }}>
-              <Icon size={22} color="#818cf8" />
+              <Icon size={22} className="brand-icon" />
               <h3 style={{ margin: 0, fontSize: "1.05rem" }}>{title}</h3>
               <p className="muted" style={{ margin: 0, fontSize: "0.9rem", lineHeight: 1.5 }}>{desc}</p>
             </div>

@@ -45,7 +45,10 @@ class LearningPlanRepository(BaseRepository[LearningPlan]):
         stmt = (
             select(LearningPlan)
             .where(LearningPlan.user_id == user_id)
-            .options(selectinload(LearningPlan.milestones))
+            .options(
+                selectinload(LearningPlan.milestones),
+                selectinload(LearningPlan.progress_entries),
+            )
             .order_by(LearningPlan.created_at.desc())
         )
         return list((await self._session.execute(stmt)).scalars().all())

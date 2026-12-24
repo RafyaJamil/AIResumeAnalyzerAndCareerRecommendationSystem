@@ -52,9 +52,11 @@ class LearningPlanService:
         }
         completed = 0
         skill_status: dict[str, str] = {}
+        milestone_statuses: dict[str, str] = {}
 
         for m in plan.milestones:
             st = progress_by_milestone.get(m.id, MilestoneStatus.NOT_STARTED.value)
+            milestone_statuses[str(m.id)] = st
             if st == MilestoneStatus.COMPLETED.value:
                 completed += 1
             for skill in m.target_skills:
@@ -69,6 +71,7 @@ class LearningPlanService:
             total_milestones=total,
             progress_percentage=pct,
             skill_completion_status=skill_status,
+            milestone_statuses=milestone_statuses,
         )
 
     def to_response(self, plan: LearningPlan) -> LearningPlanResponse:

@@ -1,9 +1,10 @@
-"""Cross-encoder reranking interface and Sentence Transformers adapter."""
+"""Cross-encoder reranking interface and cached Sentence Transformers adapter."""
 
 from __future__ import annotations
 
 from typing import Any, Protocol
 
+from app.core.cache import TTLLRUCache
 from app.core.config import Settings
 from app.core.exceptions import ServiceNotConfiguredError
 
@@ -18,12 +19,19 @@ class Reranker(Protocol):
 
 
 class CrossEncoderReranker:
-    """Lazy-loading cross-encoder adapter (default: cross-encoder/ms-marco-MiniLM-L-6-v2)."""
+    """Lazy-loading cross-encoder adapter with pair-score memoization."""
 
-    def __init__(self, settings: Settings, model_name: str | None = None) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        model_name: str | None = None,
+        *,
+        cache: TTLLRUCache[float] | None = None,
+    ) -> None:
         self._model_name = model_name or settings.cross_encoder_model_name
         self._device = settings.ml_device
         self._model: Any | None = None
+        self._cache = cache or TTLLRUCache(max_size=4096, ttl_seconds=3600.0)
 
     @property
     def model_name(self) -> str:
@@ -43,6 +51,25 @@ class CrossEncoderReranker:
     def score_pairs(self, pairs: list[tuple[str, str]]) -> list[float]:
         if not pairs:
             return []
-        model = self._load()
-        raw_scores = model.predict(pairs)
-        return [float(score) for score in raw_scores]
+        scores: list[float | None] = [None] * len(pairs)
+        missing_idx: list[int] = []
+        missing_pairs: list[tuple[str, str]] = []
+
+        for idx, (q, d) in enumerate(pairs):
+            key = TTLLRUCache.make_key(self._model_name, q, d)
+            cached = self._cache.get(key)
+            if cached is not None:
+                scores[idx] = cached
+            else:
+                missing_idx.append(idx)
+                missing_pairs.append((q, d))
+
+        if missing_pairs:
+            model = self._load()
+            raw_scores = model.predict(missing_pairs, batch_size=32)
+            for idx, (q, d), val in zip(missing_idx, missing_pairs, raw_scores, strict=False):
+                fval = float(val)
+                self._cache.set(TTLLRUCache.make_key(self._model_name, q, d), fval)
+                scores[idx] = fval
+
+        return [s for s in scores if s is not None]

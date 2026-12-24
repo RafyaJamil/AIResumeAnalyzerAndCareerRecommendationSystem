@@ -61,7 +61,7 @@ export function LoginPage() {
           </button>
         </form>
         <p className="muted" style={{ marginTop: 18, marginBottom: 0, fontSize: "0.88rem" }}>
-          New here? <Link to="/register" style={{ color: "#a5b4fc" }}>Create an account</Link>
+          New here? <Link to="/register" className="link-accent">Create an account</Link>
         </p>
       </div>
     </div>

@@ -142,21 +142,14 @@ export function AssistantPage() {
       <div className="card" style={{ minHeight: 360, maxHeight: 520, overflowY: "auto", display: "grid", gap: 12, alignContent: "start" }}>
         {messages.length === 0 ? (
           <div className="muted" style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Bot size={18} color="#818cf8" />
+            <Bot size={18} className="brand-icon" />
             <span>Ask any question about your resume, career matches, skill gaps, or learning roadmap.</span>
           </div>
         ) : (
           messages.map((m) => (
             <div
               key={m.id}
-              style={{
-                padding: 12,
-                borderRadius: 10,
-                background: m.role === "user" ? "rgba(99, 102, 241, 0.16)" : "var(--bg)",
-                border: "1px solid var(--border)",
-                display: "grid",
-                gap: 8,
-              }}
+              className={m.role === "user" ? "chat-bubble-user" : "chat-bubble-assistant"}
             >
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.78rem" }}>
                 <strong>{m.role === "user" ? "You" : "Career Intelligence Coordinator"}</strong>

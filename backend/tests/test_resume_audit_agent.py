@@ -182,3 +182,22 @@ async def test_hitl_regenerate_another_version() -> None:
     )
     assert source == "llm:stub-llm"
     assert "32%" in new_rewrite
+
+
+def test_education_audit_detects_consecutive_high_school_without_blank_line() -> None:
+    resume_text = (
+        "Jane Doe\njane@example.com\n\n"
+        "Education\n"
+        "M.S. in Computer Science | Georgia Institute of Technology | 2020 - 2022\n"
+        "High School Diploma | Oakridge High School | 2012 - 2016\n"
+    )
+    nlp = ResumeTextPreprocessor().process(resume_text)
+    assert len(nlp.education) == 2
+    issues = run_all_deterministic_audit_modules(
+        raw_text=resume_text,
+        nlp=nlp,
+        extracted_skills=[],
+    )
+    edu_issues = [i for i in issues if i.issue_category == AuditIssueCategory.EDUCATION]
+    assert len(edu_issues) == 1
+    assert "high school" in edu_issues[0].explanation.lower()

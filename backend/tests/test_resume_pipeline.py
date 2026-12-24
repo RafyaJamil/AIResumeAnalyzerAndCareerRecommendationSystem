@@ -278,3 +278,23 @@ async def test_end_to_end_pipeline_with_txt_and_embeddings(tmp_path: Path) -> No
     assert result.embedding_model == "stub/bge-test"
     assert any(s.slug == "postgresql" for s in result.skills)
     assert any(s.slug == "ml" for s in result.skills)
+
+
+def test_education_extraction_handles_pipe_formats_and_multiline_entries() -> None:
+    from app.modules.nlp_processing.section_extractors import extract_education
+
+    content = (
+        "M.S. in Data Science | Carnegie Mellon University | 2020 - 2022\n"
+        "GPA: 3.95/4.0\n"
+        "- Dean's Fellowship\n"
+        "B.Tech. in Computer Engineering | Indian Institute of Technology Delhi | 2016 - 2020\n"
+        "Georgia Institute of Technology | B.S. in Computer Science | 2012 - 2016"
+    )
+    entries = extract_education(content)
+    assert len(entries) == 3
+    assert entries[0].institution == "Carnegie Mellon University"
+    assert entries[0].gpa == "3.95/4.0"
+    assert entries[0].degree == "M.S"
+    assert entries[1].institution == "Indian Institute of Technology Delhi"
+    assert entries[2].institution == "Georgia Institute of Technology"
+    assert entries[2].degree == "B.S"

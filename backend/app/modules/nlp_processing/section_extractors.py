@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from datetime import datetime
 
 from app.modules.nlp_processing.schemas import (
@@ -50,27 +51,80 @@ def extract_contact_info(text: str) -> ExtractedContactInfo:
     )
 
 
-def _split_entries(content: str) -> list[str]:
-    """Split a section into logical entry blocks separated by blank lines."""
+def _split_entries(
+    content: str,
+    *,
+    is_new_entry: Callable[[str, list[str]], bool] | None = None,
+) -> list[str]:
+    """Split a section into logical entry blocks separated by blank lines or entry boundaries."""
     blocks = [b.strip() for b in re.split(r"\n\s*\n", content.strip()) if b.strip()]
-    if len(blocks) > 1:
-        return blocks
-    # Fall back to grouping single lines starting with a non-bullet header line.
+    raw_chunks = blocks if len(blocks) > 1 else [content.strip()]
+
     entries: list[str] = []
-    current: list[str] = []
-    for line in content.splitlines():
-        stripped = line.strip()
-        if not stripped:
-            continue
-        is_bullet = bool(_BULLET_RE.match(stripped))
-        if not is_bullet and current and any(_BULLET_RE.match(l) for l in current):
+    for chunk in raw_chunks:
+        current: list[str] = []
+        for line in chunk.splitlines():
+            stripped = line.strip()
+            if not stripped:
+                continue
+            is_bullet = bool(_BULLET_RE.match(stripped))
+            bullet_boundary = not is_bullet and current and any(_BULLET_RE.match(l) for l in current)
+            custom_boundary = (
+                not is_bullet
+                and bool(current)
+                and is_new_entry is not None
+                and is_new_entry(stripped, current)
+            )
+            if bullet_boundary or custom_boundary:
+                entries.append("\n".join(current))
+                current = [stripped]
+            else:
+                current.append(stripped)
+        if current:
             entries.append("\n".join(current))
-            current = [stripped]
-        else:
-            current.append(stripped)
-    if current:
-        entries.append("\n".join(current))
     return entries
+
+
+def _is_new_education_entry(line: str, current_lines: list[str]) -> bool:
+    """Detect consecutive education records that lack a blank line separator."""
+    has_degree = any(_DEGREE_RE.search(prev) for prev in current_lines)
+    has_inst = any(_INSTITUTION_HINT_RE.search(prev) for prev in current_lines)
+    if has_degree and _DEGREE_RE.search(line):
+        return True
+    if has_degree and has_inst and _INSTITUTION_HINT_RE.search(line):
+        return True
+    return False
+
+
+def _extract_institution_from_line(clean_line: str, dates: list) -> str:
+    """Extract clean institution name from pipe-separated or inline education lines."""
+    # Prefer pipe-delimited segments when present (e.g. "M.S. in CS | Stanford University | 2017 - 2019")
+    candidates = [seg.strip() for seg in clean_line.split("|") if seg.strip()] if "|" in clean_line else [clean_line]
+
+    # Filter out segments that are purely date ranges
+    date_texts = {d.raw_text.strip() for d in dates}
+    non_date = [seg for seg in candidates if seg not in date_texts]
+
+    for seg in non_date:
+        if _INSTITUTION_HINT_RE.search(seg) and not _DEGREE_RE.match(seg):
+            cleaned = re.sub(r"\s*\|?\s*(?:19|20)\d{2}.*$", "", seg).strip(" ,|-–—()")
+            return cleaned or seg
+
+    # Fallback when degree and institution share the same segment
+    for seg in non_date:
+        if _INSTITUTION_HINT_RE.search(seg):
+            without_dates = seg
+            for dt in date_texts:
+                without_dates = without_dates.replace(dt, "")
+            # Split on common inline separators if degree precedes institution
+            parts = [p.strip(" ,|-–—()") for p in re.split(r"\s+[–—-]\s+|,\s+", without_dates) if p.strip()]
+            for part in parts:
+                if _INSTITUTION_HINT_RE.search(part) and not _DEGREE_RE.match(part):
+                    return part
+            cleaned = re.sub(r"\s*\|?\s*(?:19|20)\d{2}.*$", "", without_dates).strip(" ,|-–—()")
+            return cleaned or seg
+
+    return clean_line
 
 
 def extract_education(
@@ -78,7 +132,7 @@ def extract_education(
     *,
     reference_date: datetime | None = None,
 ) -> list[ExtractedEducation]:
-    entries = _split_entries(content)
+    entries = _split_entries(content, is_new_entry=_is_new_education_entry)
     results: list[ExtractedEducation] = []
     for entry in entries:
         degree_match = _DEGREE_RE.search(entry)
@@ -88,9 +142,7 @@ def extract_education(
         for line in entry.splitlines():
             clean = _BULLET_RE.sub("", line).strip()
             if _INSTITUTION_HINT_RE.search(clean):
-                # Strip trailing date range from institution line if present.
-                cleaned_inst = re.sub(r"\s*\|?\s*\d{4}.*$", "", clean).strip(" ,|-–—")
-                institution = cleaned_inst or clean
+                institution = _extract_institution_from_line(clean, dates)
                 break
 
         confidence = 0.35

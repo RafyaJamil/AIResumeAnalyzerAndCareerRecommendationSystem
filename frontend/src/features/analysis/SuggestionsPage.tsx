@@ -114,7 +114,7 @@ export function SuggestionsPage() {
               <div style={{ fontSize: "0.92rem" }}>
                 <strong>Why it matters:</strong> {s.explanation}
               </div>
-              <div style={{ background: "var(--bg)", padding: 12, borderRadius: 8, fontSize: "0.9rem" }}>
+              <div className="subcard" style={{ fontSize: "0.9rem" }}>
                 <strong>Suggested Rewrite:</strong>{" "}
                 {s.user_edited_text ?? s.suggested_rewrite}
               </div>

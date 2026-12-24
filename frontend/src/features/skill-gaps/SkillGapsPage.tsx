@@ -113,9 +113,9 @@ export function SkillGapsPage() {
           <div className="card" style={{ display: "grid", gap: 10 }}>
             <strong>Skill Distribution for {String(report.gap_summary.career_title ?? "Target Career")}</strong>
             <div style={{ display: "flex", height: 18, borderRadius: 999, overflow: "hidden", border: "1px solid var(--border)" }}>
-              <div style={{ width: `${(stronglyCount / totalSkills) * 100}%`, background: "#22c55e" }} title={`Strongly demonstrated: ${stronglyCount}`} />
-              <div style={{ width: `${(partialCount / totalSkills) * 100}%`, background: "#f59e0b" }} title={`Partially demonstrated: ${partialCount}`} />
-              <div style={{ width: `${(missingCount / totalSkills) * 100}%`, background: "#ef4444" }} title={`Missing: ${missingCount}`} />
+              <div style={{ width: `${(stronglyCount / totalSkills) * 100}%`, background: "var(--success)" }} title={`Strongly demonstrated: ${stronglyCount}`} />
+              <div style={{ width: `${(partialCount / totalSkills) * 100}%`, background: "var(--warning)" }} title={`Partially demonstrated: ${partialCount}`} />
+              <div style={{ width: `${(missingCount / totalSkills) * 100}%`, background: "var(--danger)" }} title={`Missing: ${missingCount}`} />
             </div>
             <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: "0.85rem" }}>
               <span className="badge badge-ok">Strongly Demonstrated: {stronglyCount}</span>
@@ -148,7 +148,7 @@ export function SkillGapsPage() {
                 <p className="muted" style={{ margin: 0 }}>No missing skills detected!</p>
               ) : (
                 report.missing_skills.map((m, idx) => (
-                  <div key={idx} style={{ background: "var(--bg)", padding: 10, borderRadius: 8 }}>
+                  <div key={idx} className="subcard">
                     <div style={{ display: "flex", justifyContent: "space-between" }}>
                       <strong>#{String(m.priority_rank)} {String(m.skill_name)}</strong>
                       <span className="badge badge-error">{String(m.importance)} • {String(m.estimated_hours)}h</span>
